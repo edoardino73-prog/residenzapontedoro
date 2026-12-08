@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Turni del personale - Residenza Ponte D'Oro</title>
+<script>window.NVS_esc=window.NVS_esc||function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});};</script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="auth_gate.js"></script>
+<style>
+:root{--bg:#f1f5f9;--box:#fff;--pri:#1d4ed8;--pri2:#1e3a8a;--txt:#0f172a;--lt:#475569;--bd:#cbd5e1;--err:#e11d48;--warn:#d97706;--ok:#059669;--r:6px}
+*{box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:var(--bg);margin:0;color:var(--txt);font-size:14px}
+.navbar{background:var(--pri);color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--pri2);flex-wrap:wrap;gap:8px}
+.nav-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:6px 14px;border-radius:var(--r);cursor:pointer;text-decoration:none;font:inherit;font-weight:600}
+.badge-op{background:#fff;color:var(--pri);padding:5px 12px;border-radius:20px;font-weight:700}
+.wrap{max-width:1500px;margin:14px auto;padding:0 14px 40px}
+.card{background:var(--box);border:1px solid var(--bd);border-radius:8px;padding:16px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:#e2e8f0;border:1px solid var(--bd);border-radius:6px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri2)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.bar .sp{flex:1}
+button.b{background:#0284c7;color:#fff;border:0;border-radius:6px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
+button.b.sm{padding:4px 9px;font-size:.88em}
+button.b.red{background:#e11d48}button.b.grn{background:#059669}button.b.gr{background:#64748b}button.b.amb{background:#b45309}
+button.b:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{padding:7px;border:1px solid var(--bd);border-radius:6px;font:inherit;background:#fff;max-width:100%}
+label.l{display:block;font-weight:700;font-size:.82em;margin-bottom:3px;color:#334155}
+.mese{font-size:1.25em;font-weight:800;min-width:190px;text-align:center;text-transform:capitalize}
+.pill{display:inline-block;padding:3px 9px;border-radius:12px;font-weight:700;font-size:.82em}
+.pill.g{background:#d1fae5;color:#065f46}.pill.y{background:#fef3c7;color:#92400e}.pill.r{background:#fee2e2;color:#991b1b}.pill.x{background:#e2e8f0;color:#475569}.pill.b{background:#dbeafe;color:#1e40af}
+.hint{font-size:.85em;color:var(--lt);margin:6px 0}
+.hide{display:none!important}
+/* griglia */
+.gw{overflow:auto;max-height:calc(100vh - 250px);border:1px solid var(--bd);border-radius:6px;background:#fff}
+table.g{border-collapse:separate;border-spacing:0;font-size:12px}
+table.g th,table.g td{border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;padding:0;text-align:center;height:26px;min-width:29px}
+table.g thead th{position:sticky;top:0;background:#f1f5f9;z-index:3;line-height:1.1;padding:2px}
+table.g thead th small{font-weight:400;color:var(--lt)}
+table.g th.fe,table.g th.we{background:#fee2e2}table.g th.we:not(.fe){background:#fef3c7}
+table.g .n1{position:sticky;left:0;background:#fff;z-index:2;min-width:170px;max-width:200px;text-align:left;padding:0 8px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.g thead .n1{z-index:4;background:#f1f5f9}
+table.g tr.gh td{background:#dbeafe;font-weight:800;text-align:left;padding:3px 8px;position:sticky;left:0}
+table.g td.c{cursor:pointer;font-weight:700;user-select:none}
+table.g td.c.sel{outline:3px solid #1d4ed8;outline-offset:-3px}
+table.g td.c.w{box-shadow:inset 0 0 0 2px #f59e0b}
+table.g td.c.e{box-shadow:inset 0 0 0 2px #e11d48}
+table.g td.c.v{box-shadow:inset 0 0 0 2px #2563eb}
+table.g td.c.u{background:#fff7ed;color:#9a3412}
+table.g td.tot{background:#f8fafc;font-weight:700;min-width:44px}
+table.g tr.cv td{background:#f8fafc;font-size:11px}
+table.g tr.cv td.ok{background:#d1fae5;color:#065f46;font-weight:700}table.g tr.cv td.ko{background:#fee2e2;color:#991b1b;font-weight:800}
+table.g tr.cv .n1{font-weight:600;font-size:11px;white-space:normal;line-height:1.1}
+#pal{position:fixed;z-index:50;background:#fff;border:2px solid var(--pri);border-radius:8px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:320px;display:flex;flex-wrap:wrap;gap:5px}
+#pal button{border:1px solid #94a3b8;border-radius:6px;padding:5px 8px;font:inherit;font-weight:800;cursor:pointer;min-width:46px;line-height:1.1}
+#pal button small{display:block;font-weight:400;font-size:.7em;color:#334155}
+.leg{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.leg span{border:1px solid #94a3b8;border-radius:5px;padding:2px 7px;font-size:.82em}
+/* liste e tabelle */
+table.t{width:100%;border-collapse:collapse}
+table.t th,table.t td{border:1px solid var(--bd);padding:6px 8px;text-align:left;vertical-align:middle}
+table.t th{background:#f1f5f9}
+table.t td.n{text-align:center}
+table.t input[type=text],table.t input[type=number],table.t select{width:100%}
+.ci{border-left:5px solid #f59e0b;background:#fffbeb;border-radius:6px;padding:7px 10px;margin:5px 0;cursor:pointer}
+.ci.er{border-left-color:#e11d48;background:#fff1f2}
+.rq{border:1px solid var(--bd);border-radius:8px;padding:10px;margin:8px 0;background:#fff}
+#modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+#modal .mb{background:#fff;border-radius:10px;padding:18px;max-width:760px;width:100%;max-height:90vh;overflow:auto}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.3s;pointer-events:none;z-index:99;max-width:90vw}
+#toast.on{opacity:1}
+#printHost{display:none}
+.pg{color:#000;font-size:8pt}.pg h1{font-size:13pt;margin:0 0 2mm}.pg table{border-collapse:collapse;width:100%}.pg th,.pg td{border:1px solid #555;padding:.4mm 0;text-align:center;font-size:7pt}.pg td.nm,.pg th.nm{text-align:left;padding-left:1mm;white-space:nowrap;font-weight:700}
+.pg tr.gh td{background:#dbeafe!important;text-align:left;font-weight:800;padding-left:1mm}.pg tr.cv td.ko{background:#fecaca!important;font-weight:800}.pg .leg span{font-size:7pt;border:1px solid #555}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  body{background:#fff}
+  body.printing>*:not(#printHost){display:none!important}
+  body.printing #printHost{display:block!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="navbar">
+  <b>📅 Turni del personale</b>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <a class="nav-btn" href="index.html" id="bHome">🏠 Dashboard</a>
+    <span class="badge-op" id="opBadge">👤</span>
+  </div>
+</div>
+<div class="wrap">
+  <div class="bar">
+    <button class="b gr" id="mPrec" title="Mese precedente">◀</button>
+    <div class="mese" id="meseTxt"></div>
+    <button class="b gr" id="mSucc" title="Mese successivo">▶</button>
+    <input type="month" id="mSel" style="width:150px">
+    <span id="stMese"></span>
+    <span class="sp"></span>
+    <span id="salvaSt" class="hint"></span>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div id="p-griglia"></div>
+  <div id="p-controlli" class="hide"></div>
+  <div id="p-conteggi" class="hide"></div>
+  <div id="p-richieste" class="hide"></div>
+  <div id="p-presenze" class="hide"></div>
+  <div id="p-impostazioni" class="hide"></div>
+  <div id="p-economia" class="hide"></div>
+</div>
+<div id="printHost"></div>
+<div id="toast"></div>
+<input type="file" id="fXlsx" accept=".xlsx" class="hide">
+<script src="turni_core.js"></script>
+<script src="timbrature_core.js"></script>
+<script src="turni_xlsx.js"></script>
+<script src="turni_rtdb.js"></script>
+<script>
+firebase.initializeApp({
+    apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+    authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+    databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "residenza-ponte-d-oro",
+    storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+    messagingSenderId: "646708586773",
+    appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+});
+AuthCore.proteggi();
+</script>
+<script type="module">
+/* Pagina dei turni portata dal gestionale di Villa Silvana: stessa logica, dati nel database di Ponte D'Oro (turni_rtdb.js). */
+const { db, collection, doc, getDoc, setDoc, addDoc, onSnapshot, query, where, runTransaction } = window.TurniDB;
+await new Promise(res => { const u = firebase.auth().onAuthStateChanged(x => { if (x && !x.isAnonymous) res(); }); });
+
+/* ===== Turni del personale =====
+   turni_config/main   : sigle, orari, coperture minime, regole, persone (chi e' collegato a quale operatore)
+   turni_mesi/<AAAA-MM>: le celle del mese (persona → giorno → sigla), stato bozza/pubblicato, «previsto» al momento della pubblicazione
+   turni_richieste     : ferie, permessi e scambi chiesti dal tablet
+   turni_economia/main : tariffe e premi (solo amministratore)
+   La logica (controlli, conteggi, importazione) e' in nvs_turni.js. */
+const T = window.NVSTurni, X = window.NVSTurniXlsx;
+const S = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const $ = id => document.getElementById(id);
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const p2 = n => String(n).padStart(2, '0');
+const lc = s => String(s || '').trim().toLowerCase();
+const isoLocal = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+const today = () => isoLocal(new Date());
+const fd = iso => iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '';
+const stampTxt = () => { const n = new Date(); return n.toLocaleDateString('it-IT') + ' alle ' + n.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
+const OPx = () => window.TurniDB.operatore() || {};
+const op = () => window.TurniDB.nomeOp(OPx()), qual = () => OPx().incarico || '', isAdmin = () => window.AuthCore.eGestione(qual());
+const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 4200); };
+const mergeCfg = d => { const b = T.configBase(); if (!d) return b; return { sigle: d.sigle && d.sigle.length ? d.sigle : b.sigle, gruppi: d.gruppi && d.gruppi.length ? d.gruppi : b.gruppi, coperture: d.coperture || b.coperture, regole: Object.assign({}, b.regole, d.regole || {}), festiviExtra: d.festiviExtra || [], persone: d.persone || [] }; };
+
+/* ---- dati ---- */
+let cfg = T.configBase(), cfgDoc = null, ym = (new URLSearchParams(location.search).get('mese') || '').match(/^\d{4}-\d{2}$/) ? new URLSearchParams(location.search).get('mese') : today().slice(0, 7);
+let mese = null, precCelle = null, rich = [], elenco = [], regs = [], regsOn = false, eco = {}, resp = {};
+let pend = {}, inVolo = {}, revAtteso = 0, tab = 'griglia', sel = null, selDay = today();
+const isRQ = () => isAdmin() || (OPx().id !== undefined && resp[String(OPx().id)] === true);
+const isAmm = () => isAdmin();
+const puoModificare = () => isRQ();
+const vedeTutto = () => isRQ() || isAmm();
+
+onSnapshot(doc(db, 'turni_config', 'main'), s => { cfgDoc = s.exists() ? s.data() : null; cfg = mergeCfg(cfgDoc); drawAll(); }, e => toast('❌ Impostazioni dei turni non leggibili'));
+window.TurniDB.seguiResponsabili(r => { resp = r; drawAll(); });
+window.TurniDB.seguiOperatori(l => { elenco = l; drawAll(); });
+const ascoltaRichieste = () => onSnapshot(collection(db, 'turni_richieste'), s => { rich = s.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.ts || 0) - (a.ts || 0)); drawAll(); }, e => console.warn('richieste non leggibili'));
+let rLis = false; const avviaRichieste = () => { if (!rLis && isRQ()) { rLis = true; ascoltaRichieste(); } };
+/* Economia (tariffe e premi): solo Direzione; i dati stanno nel nodo riservato gestionale_riservato/turni_economia (vedi turni_rtdb.js e le regole). */
+if (isAdmin()) onSnapshot(doc(db, 'turni_economia', 'main'), s => { eco = s.exists() ? s.data() : {}; if (tab === 'economia') drawAll(); }, e => { console.warn('economia non leggibile', e); if (tab === 'economia') $('p-economia').innerHTML = '<div class="card hint">❌ Tariffe non leggibili: ripubblica le regole del database (nodo gestionale_riservato).</div>'; });
+let unMese = null;
+function apriMese() {
+  if (unMese) unMese(); mese = null; precCelle = null;
+  unMese = onSnapshot(doc(db, 'turni_mesi', ym), s => { mese = s.exists() ? s.data() : null; if (mese && (mese.rev || 0) >= revAtteso) inVolo = {}; drawAll(); }, e => toast('❌ Turni del mese non leggibili'));
+  const pm = T.meseMenoUno(ym); getDoc(doc(db, 'turni_mesi', pm)).then(s => { if (pm === T.meseMenoUno(ym)) { precCelle = s.exists() ? (s.data().celle || {}) : null; drawAll(); } }).catch(() => { });
+}
+let regsRef = null, regsDa = null, regsCb = null;
+function apriRegistri() {
+  /* Velocità: solo le timbrature dal mese mostrato (o dal giorno scelto, se precedente) meno 3 giorni, non tutto lo storico.
+     Se si torna a un periodo più vecchio l'ascolto si riallarga. */
+  const g0 = String(selDay || '') < ym + '-01' ? String(selDay) : ym + '-01';
+  const da = new Date(g0 + 'T00:00:00').getTime() - 3 * 86400000;
+  if (regsOn && regsDa !== null && isFinite(da) && da >= regsDa) return;
+  if (regsRef) regsRef.off('value', regsCb);
+  regsOn = true; regsDa = isFinite(da) ? da : 0;
+  regsRef = regsDa ? firebase.database().ref('timbrature').orderByChild('ts').startAt(regsDa) : firebase.database().ref('timbrature');
+  /* timbrature reali dalla timbratrice (telefono all'ingresso): una riga per persona e giorno con e1/u1/e2/u2 */
+  regsRef.on('value', regsCb = s => {
+    const TCx = window.TimbratureCore, tutte = TCx.elenco(s.val()), ids = [...new Set(TCx.valide(tutte).map(t => String(t.operatore_id)))];
+    regs = [];
+    ids.forEach(id => { const g = TCx.giorni(tutte, id), nome = (tutte.find(t => String(t.operatore_id) === id) || {}).nome || '';
+      Object.keys(g).forEach(d => regs.push({ id: id + '_' + d, dati: { opId: id, nome, data: d, e1: g[d].e1, u1: g[d].u1, e2: g[d].e2, u2: g[d].u2 } })); });
+    if (tab === 'presenze') drawAll();
+  }, e => toast('❌ Timbrature non leggibili'));
+}
+
+/* ---- persone, celle, calcoli ---- */
+function vista() {
+  const base = (mese && mese.celle) || {}, extra = Object.assign({}, inVolo, pend);
+  if (!Object.keys(extra).length) return base;
+  const o = JSON.parse(JSON.stringify(base));
+  Object.keys(extra).forEach(k => { const [pid, d] = k.split('|'); o[pid] = o[pid] || {}; if (extra[k] === '') delete o[pid][d]; else o[pid][d] = extra[k]; });
+  return o;
+}
+function persone() {
+  const V = (mese && mese.celle) || {}, ord = cfg.gruppi.map(g => g.id);
+  return cfg.persone.filter(p => p.attivo !== false || Object.keys(V[p.id] || {}).length)
+    .sort((a, b) => ord.indexOf(a.gruppo) - ord.indexOf(b.gruppo) || (a.ordine || 0) - (b.ordine || 0) || a.nome.localeCompare(b.nome));
+}
+let K = null; /* calcoli del mese, rifatti a ogni disegno */
+function calcola() {
+  const info = T.meseInfo(ym, cfg.festiviExtra), P = persone(), V = vista(), tail = T.codaPrec(precCelle || {}, T.meseMenoUno(ym));
+  const ctl = T.controlli(V, P, cfg.sigle, cfg, info, tail), iss = {};
+  ctl.forEach(x => { if (x.personaId) (iss[x.personaId + '|' + x.d] = iss[x.personaId + '|' + x.d] || []).push(x); });
+  K = { info, P, V, ctl, iss, cov: T.coperture(V, P, cfg.sigle, cfg.coperture, info) };
+  return K;
+}
+const defDi = (p, s) => T.trovaSigla(cfg.sigle, s, p.gruppo);
+const colorDi = (p, s) => { const d = defDi(p, s); return d ? (d.colore || '#fff') : '#fff7ed'; };
+
+/* ---- schede ---- */
+function elencoTab() {
+  const l = [['griglia', '📅 Griglia']];
+  if (vedeTutto()) { l.push(['controlli', '⚠️ Controlli' + (K && K.ctl.length ? ' (' + K.ctl.length + ')' : '')], ['conteggi', '🧮 Conteggi']); }
+  if (isRQ()) { const n = rich.filter(r => r.stato === 'in attesa').length; l.push(['richieste', '📨 Richieste' + (n ? ' (' + n + ')' : '')], ['impostazioni', '⚙️ Impostazioni']); }
+  if (isAdmin()) l.push(['economia', '💶 Economia']);
+  return l;
+}
+function drawTabs() {
+  const l = elencoTab(); if (!l.some(x => x[0] === tab)) tab = 'griglia';
+  $('tabs').innerHTML = l.length > 1 ? l.map(x => '<button data-tab="' + NVS_esc(x[0]) + '" class="' + (x[0] === tab ? 'on' : '') + '">' + E(x[1]) + '</button>').join('') : '';
+  ['griglia', 'controlli', 'conteggi', 'richieste', 'presenze', 'impostazioni', 'economia'].forEach(k => $('p-' + k).classList.toggle('hide', k !== tab));
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (!b) return; tab = b.dataset.tab; chiudiPal(); if (tab === 'presenze') apriRegistri(); drawAll(); });
+
+function drawAll() {
+  avviaRichieste(); calcola();
+  $('meseTxt').textContent = T.etichettaMese(ym); $('mSel').value = ym;
+  const pub = mese && mese.stato === 'pubblicato';
+  $('stMese').innerHTML = mese ? (pub ? '<span class="pill g">Pubblicato</span>' : '<span class="pill y">Bozza (i colleghi non lo vedono)</span>') : '<span class="pill x">Mese vuoto</span>';
+  $('opBadge').textContent = '👤 ' + (op() || '-');
+  drawTabs();
+  if (tab === 'griglia') drawGriglia(); else if (tab === 'controlli') drawControlli(); else if (tab === 'conteggi') drawConteggi();
+  else if (tab === 'richieste') drawRichieste(); else if (tab === 'presenze') drawPresenze(); else if (tab === 'impostazioni') drawImpostazioni(); else if (tab === 'economia') drawEconomia();
+}
+const salvaTxt = m => { $('salvaSt').textContent = m; };
+
+/* ================= GRIGLIA ================= */
+function drawGriglia() {
+  const { info, P, V, iss, cov } = K, pub = mese && mese.stato === 'pubblicato', prev = pub && mese.previsto ? mese.previsto : null, edit = puoModificare();
+  let h = '<div class="bar">';
+  if (edit) h += '<button class="b grn" id="bPubblica">' + (pub ? '📣 Aggiorna il previsto' : '📣 Pubblica il mese') + '</button>' + (pub ? '<button class="b gr" id="bBozza">↩ Torna a bozza</button>' : '') + '<button class="b" id="bCopia">📋 Copia dal mese precedente</button><button class="b" id="bImporta">📥 Importa da Excel</button><button class="b red" id="bSvuota">🧹 Svuota il mese</button>';
+  h += '<button class="b gr" id="bExcel">📤 Excel</button><button class="b gr" id="bStampa">🖨️ Stampa</button><span class="sp"></span></div>';
+  if (!vedeTutto() && !pub) { $('p-griglia').innerHTML = '<div class="card hint">Il mese di ' + E(T.etichettaMese(ym)) + ' non è ancora stato pubblicato.</div>'; return; }
+  if (!P.length) { $('p-griglia').innerHTML = h + '<div class="card hint">Non ci sono ancora persone. ' + (edit ? 'Importa il tuo foglio Excel dei turni oppure aggiungi le persone in «Impostazioni».' : 'Chiedi alla Direzione di inserirle.') + '</div>'; return; }
+  h += '<div class="gw"><table class="g"><thead><tr><th class="n1">Persona</th>' + info.giorni.map(g => '<th class="' + (g.festivo ? 'fe' : g.we ? 'we' : '') + '">' + NVS_esc(g.d) + '<br><small>' + NVS_esc(T.DOW[g.dow]) + '</small></th>').join('') + '<th>G.L</th><th>Notti</th><th>Ore</th></tr></thead><tbody>';
+  cfg.gruppi.forEach(gr => {
+    const ps = P.filter(p => p.gruppo === gr.id); if (!ps.length) return;
+    h += '<tr class="gh"><td colspan="' + (NVS_esc(info.n + 4)) + '">' + E(gr.nome) + '</td></tr>';
+    ps.forEach(p => {
+      const cn = T.conteggi(V, p, cfg.sigle, info);
+      h += '<tr><td class="n1" title="' + E(p.nome) + '">' + E(p.nome) + (p.attivo === false ? ' <small>(non attivo)</small>' : '') + '</td>';
+      info.giorni.forEach(g => {
+        const s = T.cellaDi(V, p.id, g.d), is = iss[p.id + '|' + g.d] || [], ps0 = prev ? T.cellaDi(prev, p.id, g.d) : s, cl = [];
+        if (is.some(x => x.gravita === 'errore')) cl.push('e'); else if (is.length) cl.push('w');
+        if (prev && ps0 !== s) cl.push('v');
+        if (s && !defDi(p, s)) cl.push('u');
+        if (sel && sel.p === p.id && sel.d === g.d) cl.push('sel');
+        const tt = (is.map(x => '⚠ ' + x.testo).join('\n') + (prev && ps0 !== s ? '\nPrevisto: ' + (ps0 || 'vuoto') : '')).trim();
+        h += '<td class="c ' + cl.join(' ') + '" data-p="' + E(p.id) + '" data-d="' + NVS_esc(g.d) + '" style="background:' + (s ? colorDi(p, s) : '#fff') + '"' + (tt ? ' title="' + E(tt) + '"' : '') + '>' + E(s) + '</td>';
+      });
+      h += '<td class="tot">' + NVS_esc(cn.lavorati) + '</td><td class="tot">' + NVS_esc(cn.notti) + '</td><td class="tot">' + NVS_esc(cn.oreConteggio) + '</td></tr>';
+    });
+  });
+  (cfg.coperture || []).forEach(rg => {
+    const l = cov[rg.id] || []; h += '<tr class="cv"><td class="n1" title="' + E(rg.nome) + ' (minimo ' + NVS_esc(rg.min) + ')">' + E(rg.nome) + '</td>';
+    info.giorni.forEach(g => { const x = l.filter(y => y.d === g.d)[0]; h += x ? '<td class="' + (x.ok ? 'ok' : 'ko') + '" title="' + E(rg.nome + ' – giorno ' + g.d + ': ' + x.n + ' su ' + rg.min + (x.chi.length ? ' (' + x.chi.join(', ') + ')' : '')) + '">' + NVS_esc(x.n) + '</td>' : '<td></td>'; });
+    h += '<td colspan="3"></td></tr>';
+  });
+  h += '</tbody></table></div>';
+  h += '<div class="leg">' + cfg.sigle.filter(d => d.sigla).map(d => '<span style="background:' + E(d.colore || '#fff') + '"><b>' + E(d.sigla) + '</b> ' + E(d.nome) + (d.orario ? ' ' + E(d.orario) : '') + ((d.gruppi || []).length ? ' <small>(' + E(d.gruppi.join('/')) + ')</small>' : '') + '</span>').join('') + '</div>';
+  h += '<div class="hint">' + (edit ? 'Clicca una casella per scegliere la sigla, oppure selezionala e scrivi la sigla con la tastiera (frecce per spostarti, Canc per svuotare). ' : 'Solo la Direzione e i responsabili dei turni modificano i turni. ') + 'Contorno arancione = avviso, rosso = errore (passa il mouse), blu = cambiato rispetto al previsto pubblicato. Righe in fondo: quante persone coprono ogni fascia (rosso = sotto il minimo).</div>';
+  $('p-griglia').innerHTML = h;
+}
+/* selezione e scelta della sigla */
+let buf = '', tBuf = null;
+function chiudiPal() { const p = $('pal'); if (p) p.remove(); }
+function apriPal(td) {
+  chiudiPal(); if (!puoModificare()) return;
+  const p = cfg.persone.find(x => x.id === td.dataset.p); if (!p) return;
+  const r = td.getBoundingClientRect(), pal = document.createElement('div'); pal.id = 'pal';
+  pal.innerHTML = T.sigleDelGruppo(cfg.sigle, p.gruppo).map(d => '<button data-s="' + E(d.sigla) + '" style="background:' + E(d.colore || '#fff') + '" title="' + E(d.nome + (d.orario ? ' ' + d.orario : '')) + '">' + E(d.sigla) + '<small>' + E(d.nome.slice(0, 12)) + '</small></button>').join('') + '<button data-s="" style="background:#fff">✖<small>Vuoto</small></button>';
+  document.body.appendChild(pal);
+  const w = pal.offsetWidth, hh = pal.offsetHeight; pal.style.left = Math.max(4, Math.min(window.innerWidth - w - 6, r.left)) + 'px'; pal.style.top = (r.bottom + hh + 8 > window.innerHeight ? Math.max(4, r.top - hh - 4) : r.bottom + 4) + 'px';
+}
+function cambia(pid, d, s) {
+  if (!puoModificare()) return toast('⚠️ Solo la Direzione e i responsabili dei turni modificano i turni.');
+  const cur = T.cellaDi(vista(), pid, d); if (cur === s) return;
+  pend[pid + '|' + d] = s; schedula(); drawAll();
+}
+$('p-griglia').addEventListener('click', e => {
+  const td = e.target.closest('td.c'); if (!td) return;
+  sel = { p: td.dataset.p, d: +td.dataset.d }; buf = ''; drawGriglia(); const t2 = document.querySelector('td.c.sel'); if (t2) apriPal(t2);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('#pal button'); if (b) { if (sel) cambia(sel.p, sel.d, b.dataset.s); chiudiPal(); return; }
+  if (!e.target.closest('#pal') && !e.target.closest('td.c')) chiudiPal();
+});
+document.addEventListener('keydown', e => {
+  if (tab !== 'griglia' || !sel || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target || {}).tagName || '') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const P = K.P, i = P.findIndex(p => p.id === sel.p), n = K.info.n;
+  const muovi = (di, dd) => { let j = Math.max(0, Math.min(P.length - 1, i + di)), d = Math.max(1, Math.min(n, sel.d + dd)); sel = { p: P[j].id, d }; chiudiPal(); drawGriglia(); const t2 = document.querySelector('td.c.sel'); if (t2) t2.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+  if (e.key === 'ArrowRight') { e.preventDefault(); muovi(0, 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); muovi(0, -1); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); muovi(1, 0); } else if (e.key === 'ArrowUp') { e.preventDefault(); muovi(-1, 0); }
+  else if (e.key === 'Escape') { sel = null; chiudiPal(); drawGriglia(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); cambia(sel.p, sel.d, ''); }
+  else if (/^[0-9a-zA-Z*]$/.test(e.key)) {
+    e.preventDefault(); buf += e.key.toUpperCase(); clearTimeout(tBuf);
+    tBuf = setTimeout(() => {
+      const p = cfg.persone.find(x => x.id === sel.p), s = T.normSigla(buf); buf = '';
+      const d = p && T.sigleDelGruppo(cfg.sigle, p.gruppo).find(x => T.normSigla(x.sigla) === s);
+      if (!d) return toast('Sigla «' + s + '» non valida per questa persona.');
+      cambia(sel.p, sel.d, d.sigla); const j = Math.min(K.info.n, sel.d + 1); sel = { p: sel.p, d: j }; drawGriglia();
+    }, 450);
+  }
+});
+
+/* ---- salvataggio delle celle (si uniscono alle modifiche degli altri) ---- */
+let tFlush = null, flushing = false;
+function schedula() { clearTimeout(tFlush); salvaTxt('✏️ modifiche non ancora salvate…'); tFlush = setTimeout(flush, 800); }
+async function scriviCelle(ymX, cambi, extra, sostituisci) {
+  let nuovaRev = 0;
+  await runTransaction(db, async tx => {
+    const ref = doc(db, 'turni_mesi', ymX), s = await tx.get(ref);
+    const d = s.exists() ? s.data() : { ym: ymX, stato: 'bozza', celle: {}, rev: 0, creatoDa: op(), creatoTs: Date.now() };
+    let celle = sostituisci ? {} : (d.celle || {});
+    if (sostituisci) Object.keys(sostituisci).forEach(pid => { celle[pid] = Object.assign({}, sostituisci[pid]); });
+    Object.keys(cambi || {}).forEach(k => { const [pid, g] = k.split('|'); celle[pid] = celle[pid] || {}; if (cambi[k] === '') delete celle[pid][g]; else celle[pid][g] = cambi[k]; });
+    Object.keys(celle).forEach(pid => { if (!Object.keys(celle[pid]).length) delete celle[pid]; });
+    nuovaRev = (d.rev || 0) + 1;
+    tx.set(ref, Object.assign({}, d, { celle, rev: nuovaRev, modDa: op(), modQual: qual(), modTs: Date.now() }, extra || {}));
+  });
+  return nuovaRev;
+}
+async function logAudit(azione, det) { try { await window.TurniDB.audit('TURNI_' + azione, det); } catch (e) { } }
+async function flush() {
+  if (flushing) return schedula(); const lotto = pend; if (!Object.keys(lotto).length) return;
+  flushing = true; pend = {}; inVolo = Object.assign({}, inVolo, lotto);
+  try {
+    const rev = await scriviCelle(ym, lotto); revAtteso = rev;
+    const nomi = cfg.persone.reduce((m, p) => { m[p.id] = p.nome; return m; }, {});
+    await logAudit('MODIFICA', 'Mese ' + ym + ': ' + Object.keys(lotto).length + ' caselle. ' + Object.keys(lotto).slice(0, 12).map(k => { const [pid, d] = k.split('|'); return (nomi[pid] || pid) + ' g' + d + ' → ' + (lotto[k] || 'vuoto'); }).join('; '));
+    salvaTxt('✅ Salvato alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }));
+    setTimeout(() => { if (Object.keys(inVolo).length && !Object.keys(pend).length) { inVolo = {}; drawAll(); } }, 6000);
+  } catch (e) { Object.keys(lotto).forEach(k => { delete inVolo[k]; }); salvaTxt('❌ Non salvato: ' + (e.message || e)); toast('❌ Modifiche non salvate: ' + (e.message || e)); drawAll(); }
+  finally { flushing = false; if (Object.keys(pend).length) schedula(); }
+}
+window.addEventListener('beforeunload', e => { if (Object.keys(pend).length) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---- barra della griglia ---- */
+document.addEventListener('click', async e => {
+  const id = (e.target.closest('button') || {}).id; if (!id) return;
+  if (id === 'bPubblica') {
+    const n = K.ctl.filter(x => x.gravita === 'errore').length;
+    if (n && !confirm('Ci sono ' + n + ' errori (coperture sotto il minimo). Pubblicare lo stesso?')) return;
+    if (mese && mese.stato === 'pubblicato' && !confirm('Il mese è già pubblicato. Aggiorno il «previsto» con i turni di adesso? Le variazioni evidenziate in blu spariranno.')) return;
+    try { await flush(); await runTransaction(db, async tx => { const ref = doc(db, 'turni_mesi', ym), s = await tx.get(ref); const d = s.exists() ? s.data() : { ym, celle: {}, rev: 0 }; tx.set(ref, Object.assign({}, d, { stato: 'pubblicato', previsto: JSON.parse(JSON.stringify(d.celle || {})), pubDa: op(), pubTs: Date.now(), rev: (d.rev || 0) + 1 })); }); await logAudit('PUBBLICATO', 'Mese ' + ym + ' pubblicato.'); toast('✅ Mese pubblicato: i colleghi lo vedono dal tablet.'); } catch (x) { toast('❌ ' + (x.message || x)); }
+  } else if (id === 'bBozza') {
+    if (!confirm('Torno a bozza? I colleghi non vedranno più questo mese.')) return;
+    try { await runTransaction(db, async tx => { const ref = doc(db, 'turni_mesi', ym), s = await tx.get(ref); if (!s.exists()) return; tx.set(ref, Object.assign({}, s.data(), { stato: 'bozza', previsto: null, rev: (s.data().rev || 0) + 1 })); }); await logAudit('BOZZA', 'Mese ' + ym + ' tornato a bozza.'); } catch (x) { toast('❌ ' + (x.message || x)); }
+  } else if (id === 'bSvuota') {
+    if (!puoModificare()) return toast('⚠️ Solo la Direzione e i responsabili dei turni svuotano la griglia.');
+    const n = Object.keys((mese && mese.celle) || {}).reduce((t, pid) => t + Object.keys(mese.celle[pid] || {}).length, 0) + Object.keys(pend).length;
+    if (!n) return toast('La griglia di ' + T.etichettaMese(ym) + ' è già vuota.');
+    if (!confirm('Svuoto TUTTA la griglia di ' + T.etichettaMese(ym) + ' (' + n + ' caselle)?\nIl mese torna in bozza e i colleghi non lo vedono più finché non lo ripubblichi.\nLe persone e le impostazioni restano.')) return;
+    if (prompt('Per confermare scrivi SVUOTA') !== 'SVUOTA') return toast('Annullato: la griglia non è stata toccata.');
+    try { pend = {}; inVolo = {}; clearTimeout(tFlush); const rev = await scriviCelle(ym, {}, { stato: 'bozza', previsto: null }, {}); revAtteso = rev; sel = null; await logAudit('SVUOTATO', 'Mese ' + ym + ' svuotato (' + n + ' caselle).'); toast('🧹 Griglia di ' + T.etichettaMese(ym) + ' svuotata: ora puoi reimportare il foglio giusto.'); }
+    catch (x) { toast('❌ ' + (x.message || x)); }
+  } else if (id === 'bCopia') copiaPrec();
+  else if (id === 'bImporta' || id === 'bImporta2') { $('fXlsx').value = ''; $('fXlsx').click(); }
+  else if (id === 'bExcel') esportaExcel();
+  else if (id === 'bStampa') stampaGriglia();
+});
+async function copiaPrec() {
+  const pm = T.meseMenoUno(ym);
+  try {
+    const s = await getDoc(doc(db, 'turni_mesi', pm)); if (!s.exists() || !Object.keys(s.data().celle || {}).length) return toast('Il mese precedente (' + T.etichettaMese(pm) + ') non ha turni da copiare.');
+    const haGia = Object.keys((mese && mese.celle) || {}).length; if (haGia && !confirm('Questo mese ha già dei turni: li sostituisco con la copia di ' + T.etichettaMese(pm) + '?')) return;
+    const nuove = T.copiaMese(s.data().celle, pm, persone(), ym, cfg.festiviExtra);
+    await flush(); await scriviCelle(ym, {}, { stato: 'bozza', previsto: null }, nuove); await logAudit('COPIA', 'Mese ' + ym + ' copiato da ' + pm + ' (stessi giorni della settimana).');
+    toast('✅ Copiato da ' + T.etichettaMese(pm) + ': controlla le ferie, le malattie e le coperture.');
+  } catch (x) { toast('❌ ' + (x.message || x)); }
+}
+$('mPrec').onclick = () => { cambiaMese(T.meseMenoUno(ym)); }; $('mSucc').onclick = () => { cambiaMese(T.mesePiuUno(ym)); };
+$('mSel').onchange = () => { if (/^\d{4}-\d{2}$/.test($('mSel').value)) cambiaMese($('mSel').value); };
+async function cambiaMese(n) { await flush(); ym = n; sel = null; chiudiPal(); apriMese(); drawAll(); }
+
+/* ================= CONTROLLI ================= */
+let fCtl = 'tutti';
+function drawControlli() {
+  const l = K.ctl.filter(x => fCtl === 'tutti' || x.gravita === fCtl);
+  const er = K.ctl.filter(x => x.gravita === 'errore').length, av = K.ctl.length - er;
+  let h = '<div class="card"><div class="bar"><b>Controlli di ' + E(T.etichettaMese(ym)) + '</b> <span class="pill ' + (er ? 'r' : 'g') + '">' + NVS_esc(er) + ' errori</span> <span class="pill ' + (av ? 'y' : 'g') + '">' + av + ' avvisi</span><span class="sp"></span><select id="fCtl"><option value="tutti">Tutti</option><option value="errore">Solo errori</option><option value="avviso">Solo avvisi</option></select></div>';
+  h += '<div class="hint">Errori = copertura minima non rispettata. Avvisi = riposi, smonto dopo la notte, giorni di fila, ore della settimana, sigle non nel catalogo. I limiti si cambiano in «Impostazioni».</div>';
+  h += l.length ? l.map(x => '<div class="ci ' + (x.gravita === 'errore' ? 'er' : '') + '" data-p="' + E(x.personaId) + '" data-d="' + NVS_esc(x.d) + '"><b>' + (x.d ? p2(x.d) + '/' + NVS_esc(ym.slice(5)) : '') + '</b> ' + (x.persona ? '· ' + E(x.persona) + ' ' : '') + '– ' + E(x.testo) + '</div>').join('') : '<div class="hint">✅ Nessun controllo da mostrare.</div>';
+  $('p-controlli').innerHTML = h + '</div>'; $('fCtl').value = fCtl;
+}
+$('p-controlli').addEventListener('change', e => { if (e.target.id === 'fCtl') { fCtl = e.target.value; drawControlli(); } });
+$('p-controlli').addEventListener('click', e => {
+  const c = e.target.closest('.ci'); if (!c) return; tab = 'griglia'; sel = c.dataset.p ? { p: c.dataset.p, d: +c.dataset.d } : null; drawAll();
+  const t2 = document.querySelector('td.c.sel'); if (t2) t2.scrollIntoView({ block: 'center', inline: 'center' });
+});
+
+/* ================= CONTEGGI ================= */
+function drawConteggi() {
+  const { info, P, V } = K; let h = '<div class="bar"><b>Conteggi di ' + E(T.etichettaMese(ym)) + '</b><span class="sp"></span><button class="b gr" id="bExcel">📤 Excel</button></div>';
+  cfg.gruppi.forEach(gr => {
+    const ps = P.filter(p => p.gruppo === gr.id); if (!ps.length || gr.id === 'FISSI') return;
+    const col = T.colonneConteggio(gr.id, cfg.sigle), tot = { l: 0, n: 0, f: 0, w: 0, r: 0, s: 0, fe: 0, p: 0, m: 0, op: 0, oc: 0, per: {} };
+    h += '<div class="card"><b>' + E(gr.nome) + '</b><div style="overflow:auto"><table class="t"><thead><tr><th>Persona</th><th>G.L</th>' + col.map(c => '<th>' + E(c) + '</th>').join('') + '<th>R</th><th>S</th><th>F</th><th>P</th><th>M</th><th>Notti</th><th>Festivi</th><th>Weekend</th><th>Ore presenza</th><th>Ore conteggio</th></tr></thead><tbody>';
+    ps.forEach(p => {
+      const c = T.conteggi(V, p, cfg.sigle, info);
+      h += '<tr><td><b>' + E(p.nome) + '</b></td><td class="n">' + NVS_esc(c.lavorati) + '</td>' + col.map(s => { tot.per[s] = (tot.per[s] || 0) + (c.per[s] || 0); return '<td class="n">' + (NVS_esc(c.per[s]) || '') + '</td>'; }).join('') + '<td class="n">' + (NVS_esc(c.riposi) || '') + '</td><td class="n">' + (NVS_esc(c.smonti) || '') + '</td><td class="n">' + (NVS_esc(c.ferie) || '') + '</td><td class="n">' + (NVS_esc(c.permessi) || '') + '</td><td class="n">' + (NVS_esc(c.malattia) || '') + '</td><td class="n">' + (NVS_esc(c.notti) || '') + '</td><td class="n">' + (NVS_esc(c.festivi) || '') + '</td><td class="n">' + (NVS_esc(c.weekend) || '') + '</td><td class="n">' + NVS_esc(c.orePresenza) + '</td><td class="n"><b>' + NVS_esc(c.oreConteggio) + '</b></td></tr>';
+      tot.l += c.lavorati; tot.r += c.riposi; tot.s += c.smonti; tot.f += c.ferie; tot.p += c.permessi; tot.m += c.malattia; tot.n += c.notti; tot.fe += c.festivi; tot.w += c.weekend; tot.op += c.orePresenza; tot.oc += c.oreConteggio;
+    });
+    h += '</tbody><tfoot><tr><th>Totale</th><th class="n">' + NVS_esc(tot.l) + '</th>' + col.map(s => '<th class="n">' + (NVS_esc(tot.per[s]) || '') + '</th>').join('') + '<th class="n">' + NVS_esc(tot.r) + '</th><th class="n">' + NVS_esc(tot.s) + '</th><th class="n">' + NVS_esc(tot.f) + '</th><th class="n">' + NVS_esc(tot.p) + '</th><th class="n">' + NVS_esc(tot.m) + '</th><th class="n">' + NVS_esc(tot.n) + '</th><th class="n">' + NVS_esc(tot.fe) + '</th><th class="n">' + NVS_esc(tot.w) + '</th><th class="n">' + T.ore(tot.op) + '</th><th class="n">' + T.ore(tot.oc) + '</th></tr></tfoot></table></div></div>';
+  });
+  h += '<div class="hint">G.L = giorni lavorati. «Ore conteggio» = le ore che il foglio conta per ogni turno (modificabili per sigla e per persona in «Impostazioni»); «Ore presenza» = ore dell\'orario del turno.</div>';
+  $('p-conteggi').innerHTML = h;
+}
+
+/* ================= RICHIESTE (ferie, permessi, scambi dal tablet) ================= */
+let fRich = 'in attesa';
+const nomeP = id => (cfg.persone.find(p => p.id === id) || {}).nome || id;
+function impatto(r) {
+  /* effetto sulle coperture se si approva (solo per i giorni del mese aperto) */
+  const info = K.info, giorni = (r.giorni || []).filter(g => g.slice(0, 7) === ym).map(g => +g.slice(8)); if (!giorni.length) return 'Impatto non calcolato: apri il mese della richiesta.';
+  let dopo = JSON.parse(JSON.stringify(K.V));
+  if (r.tipo === 'scambio') dopo = T.applicaScambio(dopo, r.personaId, r.conPersonaId, giorni); else dopo = T.applicaAssenza(dopo, r.personaId, giorni, r.tipo === 'ferie' ? 'F' : 'P');
+  const c0 = K.cov, c1 = T.coperture(dopo, K.P, cfg.sigle, cfg.coperture, info), out = [];
+  (cfg.coperture || []).forEach(rg => (c1[rg.id] || []).forEach(x => { const a = (c0[rg.id] || []).filter(y => y.d === x.d)[0]; if (!x.ok && a && a.ok) out.push('il ' + x.d + ' «' + rg.nome + '» scende a ' + x.n + ' su ' + x.min); }));
+  return out.length ? '⚠ Se approvi: ' + out.join('; ') + '.' : '✅ Non crea coperture scoperte.';
+}
+function drawRichieste() {
+  const l = rich.filter(r => fRich === 'tutte' || r.stato === fRich);
+  let h = '<div class="card"><div class="bar"><b>Richieste dei colleghi</b><span class="sp"></span><select id="fRich"><option value="in attesa">In attesa</option><option value="approvata">Approvate</option><option value="rifiutata">Rifiutate</option><option value="tutte">Tutte</option></select></div><div class="hint">Le richieste arrivano dal tablet («I miei turni»). Se approvi, i turni si aggiornano da soli e il cambio resta nel registro delle azioni.</div>';
+  h += l.length ? l.map(r => {
+    const giorni = (r.giorni || []).map(fd).join(', '), tipo = r.tipo === 'scambio' ? '🔁 Scambio turno con ' + E(nomeP(r.conPersonaId) || r.conNome) : r.tipo === 'ferie' ? '🏖️ Ferie' : '🕒 Permesso';
+    return '<div class="rq" data-id="' + E(r.id) + '"><b>' + E(r.nome || nomeP(r.personaId)) + '</b> · ' + NVS_esc(tipo) + ' · ' + E(giorni) + ' <span class="pill ' + (r.stato === 'approvata' ? 'g' : r.stato === 'rifiutata' ? 'r' : 'y') + '">' + E(r.stato) + '</span>' + (r.note ? '<div class="hint">Nota: ' + E(r.note) + '</div>' : '') +
+      (r.stato === 'in attesa' ? '<div class="hint">' + E(impatto(r)) + '</div><div class="bar"><input type="text" placeholder="Motivo (facoltativo)" data-m style="flex:1"><button class="b grn sm" data-a="ok">✅ Approva</button><button class="b red sm" data-a="no">✖ Rifiuta</button></div>' : '<div class="hint">' + (r.decisaDa ? 'Deciso da ' + E(r.decisaDa) + ' il ' + E(fd(new Date(r.decisaTs || 0).toISOString())) : '') + (r.motivo ? ' · ' + E(r.motivo) : '') + '</div>') + '</div>';
+  }).join('') : '<div class="hint">Nessuna richiesta.</div>';
+  $('p-richieste').innerHTML = h + '</div>'; $('fRich').value = fRich;
+}
+$('p-richieste').addEventListener('change', e => { if (e.target.id === 'fRich') { fRich = e.target.value; drawRichieste(); } });
+$('p-richieste').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return; const card = b.closest('.rq'), r = rich.find(x => x.id === card.dataset.id); if (!r || r.stato !== 'in attesa') return;
+  if (!puoModificare()) return toast('⚠️ Solo la Direzione e i responsabili dei turni decidono.');
+  if (!isAdmin() && String(r.opId) === String(OPx().id)) return toast('⚠️ Le tue richieste le decide la Direzione o un altro responsabile.');
+  const motivo = (card.querySelector('[data-m]') || {}).value || '';
+  try {
+    if (b.dataset.a === 'ok') {
+      await flush();
+      const perMese = {}; (r.giorni || []).forEach(g => { (perMese[g.slice(0, 7)] = perMese[g.slice(0, 7)] || []).push(+g.slice(8)); });
+      for (const m of Object.keys(perMese)) {
+        const ds = perMese[m], cambi = {};
+        let celle = (m === ym ? K.V : ((await getDoc(doc(db, 'turni_mesi', m))).data() || {}).celle) || {};
+        if (r.tipo === 'scambio') { const A = r.personaId, B = r.conPersonaId; ds.forEach(d => { cambi[A + '|' + d] = T.cellaDi(celle, B, d); cambi[B + '|' + d] = T.cellaDi(celle, A, d); }); }
+        else ds.forEach(d => { cambi[r.personaId + '|' + d] = r.tipo === 'ferie' ? 'F' : 'P'; });
+        await scriviCelle(m, cambi);
+      }
+    }
+    await setDoc(doc(db, 'turni_richieste', r.id), Object.assign({}, (({ id, ...resto }) => resto)(r), { stato: b.dataset.a === 'ok' ? 'approvata' : 'rifiutata', decisaDa: op(), decisaTs: Date.now(), motivo: motivo }), {});
+    await logAudit('RICHIESTA_' + (b.dataset.a === 'ok' ? 'APPROVATA' : 'RIFIUTATA'), (r.tipo + ' di ' + (r.nome || nomeP(r.personaId)) + ' (' + (r.giorni || []).map(fd).join(', ') + ')' + (motivo ? ': ' + motivo : '')));
+    toast(b.dataset.a === 'ok' ? '✅ Approvata: turni aggiornati.' : 'Richiesta rifiutata.');
+  } catch (x) { toast('❌ ' + (x.message || x)); }
+});
+
+/* ================= PRESENZE REALI (turno previsto contro timbrature) ================= */
+const nomeReg = p => p.nomeRegistro || (p.opId && (elenco.find(o => o.id === p.opId) || {}).name) || p.nome;
+function recDi(p, iso) { const n = lc(nomeReg(p)); const r = regs.filter(x => x.dati.data === iso && ((p.opId && x.dati.opId) ? String(x.dati.opId) === String(p.opId) : lc(x.dati.nome) === n))[0]; return r ? r.dati : null; }
+const minOra = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+function esitoGiorno(p, iso) {
+  const idx = +iso.slice(8), s = T.cellaDi(K.V, p.id, idx), def = s ? defDi(p, s) : null, t = today();
+  const lav = def && def.tipo === 'lavoro' ? def : null;
+  return Object.assign({ sigla: s, def: lav }, T.confronta(lav, recDi(p, iso), { tol: (cfg.regole.tolleranzaMin === undefined ? 10 : cfg.regole.tolleranzaMin), futuro: iso > t, oggi: iso === t, minutiOra: minOra() }));
+}
+const ESI = { regolare: ['g', 'regolare'], ritardo: ['y', 'in ritardo'], 'uscita anticipata': ['y', 'uscita anticipata'], 'in corso': ['b', 'in servizio'], assente: ['r', 'assente'], attesa: ['x', 'non ancora arrivato'], previsto: ['x', 'previsto'], 'senza turno': ['r', 'timbra senza turno'], nessun: ['x', '—'] };
+function drawPresenze() {
+  apriRegistri();
+  const P = K.P.filter(p => p.gruppo !== 'FISSI');
+  let h = '<div class="card"><div class="bar"><b>Turno previsto e timbrature</b><input type="date" id="selDay" value="' + NVS_esc(selDay) + '"><span class="sp"></span></div><div class="hint">Le timbrature arrivano dalla timbratrice all\'ingresso (pagina Timbrature). Per vedere i dati di una persona, collegala al suo profilo in «Impostazioni → Persone». Tolleranza: ' + (cfg.regole.tolleranzaMin === undefined ? 10 : NVS_esc(cfg.regole.tolleranzaMin)) + ' minuti.</div>';
+  h += '<table class="t"><thead><tr><th>Persona</th><th>Turno</th><th>Timbrature</th><th>Esito</th></tr></thead><tbody>' + P.map(p => {
+    const e = esitoGiorno(p, selDay), rec = recDi(p, selDay), tim = rec ? [rec.e1 && ('➜ ' + rec.e1), rec.u1 && ('⇥ ' + rec.u1), rec.e2 && ('➜ ' + rec.e2), rec.u2 && ('⇥ ' + rec.u2)].filter(Boolean).join('  ') : '';
+    const ex = ESI[e.esito] || ESI.nessun, det = e.esito === 'ritardo' ? ' (+' + e.ritardoMin + ' min)' : e.esito === 'uscita anticipata' ? ' (−' + e.anticipoMin + ' min)' : '';
+    return '<tr><td><b>' + E(p.nome) + '</b></td><td>' + (e.sigla ? '<b>' + E(e.sigla) + '</b> ' + (e.def ? E(e.def.orario) : '') : '—') + '</td><td>' + E(tim) + '</td><td><span class="pill ' + NVS_esc(ex[0]) + '">' + E(ex[1] + det) + '</span></td></tr>';
+  }).join('') + '</tbody></table></div>';
+  /* riepilogo del mese fino a ieri */
+  const fine = ym < today().slice(0, 7) ? K.info.n : (ym === today().slice(0, 7) ? new Date().getDate() - 1 : 0);
+  h += '<div class="card"><b>Riepilogo di ' + E(T.etichettaMese(ym)) + '</b> <span class="hint">(fino a ieri)</span><table class="t"><thead><tr><th>Persona</th><th>Turni</th><th>Ritardi</th><th>Uscite anticipate</th><th>Assenze</th><th>Ore previste</th><th>Ore timbrate</th></tr></thead><tbody>' + P.map(p => {
+    let tn = 0, ri = 0, ua = 0, as = 0, mp = 0, mt = 0;
+    for (let d = 1; d <= fine; d++) { const e = esitoGiorno(p, ym + '-' + p2(d)); if (!e.def) continue; tn++; mp += e.minutiPrevisti || 0; mt += e.minutiTimbrati || 0; if (e.esito === 'ritardo') ri++; else if (e.esito === 'uscita anticipata') ua++; else if (e.esito === 'assente') as++; }
+    return '<tr><td><b>' + E(p.nome) + '</b>' + (regs.some(x => (p.opId && String(x.dati.opId) === String(p.opId)) || lc(x.dati.nome) === lc(nomeReg(p))) ? '' : ' <span class="pill x">non collegato</span>') + '</td><td class="n">' + NVS_esc(tn) + '</td><td class="n">' + (NVS_esc(ri) || '') + '</td><td class="n">' + (NVS_esc(ua) || '') + '</td><td class="n">' + (NVS_esc(as) || '') + '</td><td class="n">' + T.ore(mp / 60) + '</td><td class="n">' + T.ore(mt / 60) + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+  $('p-presenze').innerHTML = h;
+}
+$('p-presenze').addEventListener('change', e => { if (e.target.id === 'selDay' && e.target.value) { selDay = e.target.value; drawPresenze(); } });
+
+/* ================= IMPOSTAZIONI ================= */
+let ipPers = null, ipSigle = null, ipCop = null; /* copie di lavoro */
+function drawImpostazioni() {
+  if (document.activeElement && $('p-impostazioni').contains(document.activeElement) && ipPers) return; /* non ridisegno mentre si scrive */
+  ipPers = JSON.parse(JSON.stringify(cfg.persone)); ipSigle = JSON.parse(JSON.stringify(cfg.sigle)); ipCop = JSON.parse(JSON.stringify(cfg.coperture));
+  htmlImpostazioni();
+}
+const oreTxt = o => Object.keys(o || {}).map(k => k + '=' + o[k]).join(', ');
+const oreDaTxt = t => { const o = {}; String(t || '').split(',').forEach(x => { const m = /^\s*([^=\s]+)\s*=\s*([\d.,]+)\s*$/.exec(x); if (m) o[T.normSigla(m[1])] = Number(m[2].replace(',', '.')); }); return o; };
+function htmlImpostazioni() {
+  const gopt = (v) => cfg.gruppi.map(g => '<option value="' + E(g.id) + '"' + (g.id === v ? ' selected' : '') + '>' + E(g.nome) + '</option>').join('');
+  let h = '<div class="card"><div class="bar"><b>Persone</b><span class="sp"></span><button class="b" id="bAddP">➕ Aggiungi persona</button><button class="b" id="bDaOperatori">👥 Aggiungi dagli operatori</button><button class="b" id="bImporta2">📥 Importa da Excel</button></div><div class="hint">Collega ogni persona al suo profilo operatore: serve per mostrarle i suoi turni sul tablet e per le sue richieste di ferie e scambi. «Ore diverse» = ore conteggiate diverse dal catalogo per quella persona, per esempio <code>F1=4</code>.</div><div style="overflow:auto"><table class="t" id="tbP"><thead><tr><th>Ord.</th><th>Nome nel foglio turni</th><th>Gruppo</th><th>Profilo operatore</th><th>Ore diverse</th><th>Attiva</th><th></th></tr></thead><tbody>';
+  h += ipPers.map((p, i) => '<tr data-i="' + NVS_esc(i) + '"><td style="width:60px"><input type="number" data-k="ordine" value="' + (NVS_esc(p.ordine) || '') + '"></td><td><input type="text" data-k="nome" value="' + E(p.nome) + '"></td><td><select data-k="gruppo">' + gopt(p.gruppo) + '</select></td><td><select data-k="opId"><option value="">— non collegato —</option>' + elenco.map(o => '<option value="' + E(o.id) + '"' + (o.id === p.opId ? ' selected' : '') + '>' + E(o.name) + (o.incarico ? ' (' + E(o.incarico) + ')' : '') + '</option>').join('') + '</select></td><td><input type="text" data-k="ore" value="' + E(oreTxt(p.ore)) + '"></td><td class="n"><input type="checkbox" data-k="attivo"' + (p.attivo === false ? '' : ' checked') + '></td><td><button class="b red sm" data-delp="' + NVS_esc(i) + '" title="Elimina dall\'elenco">🗑️</button></td></tr>').join('') + '</tbody></table></div></div>';
+  h += '<div class="card"><div class="bar"><b>Sigle e orari</b><span class="sp"></span><button class="b" id="bAddS">➕ Aggiungi sigla</button></div><div class="hint">Gruppi: SERV, OSS, INF, FISSI separati da virgola (vuoto = valida per tutti). Orario: <code>06:00-13:00/15:00-20:00</code>; se la fine è prima dell\'inizio il turno finisce il giorno dopo (notte). Tipo: lavoro, riposo, smonto, assenza, fisso.</div><div style="overflow:auto"><table class="t" id="tbS"><thead><tr><th>Sigla</th><th>Nome</th><th>Gruppi</th><th>Tipo</th><th>Orario</th><th>Ore conteggio</th><th>Colore</th><th></th></tr></thead><tbody>';
+  h += ipSigle.map((d, i) => '<tr data-i="' + NVS_esc(i) + '"><td style="width:70px"><input type="text" data-k="sigla" value="' + E(d.sigla) + '"></td><td><input type="text" data-k="nome" value="' + E(d.nome) + '"></td><td><input type="text" data-k="gruppi" value="' + E((d.gruppi || []).join(',')) + '"></td><td><select data-k="tipo">' + ['lavoro', 'riposo', 'smonto', 'assenza', 'fisso'].map(t => '<option' + (t === d.tipo ? ' selected' : '') + '>' + NVS_esc(t) + '</option>').join('') + '</select></td><td><input type="text" data-k="orario" value="' + E(d.orario || '') + '"></td><td style="width:90px"><input type="number" step="0.25" data-k="oreConteggio" value="' + (d.oreConteggio === undefined ? 0 : NVS_esc(d.oreConteggio)) + '"></td><td style="width:70px"><input type="color" data-k="colore" value="' + E(d.colore || '#ffffff') + '"></td><td><button class="b red sm" data-del="' + NVS_esc(i) + '">✖</button></td></tr>').join('') + '</tbody></table></div></div>';
+  h += '<div class="card"><div class="bar"><b>Coperture minime</b><span class="sp"></span><button class="b" id="bAddC">➕ Aggiungi regola</button></div><div class="hint">In ogni giorno, almeno «minimo» persone del gruppo con una di queste sigle. «Giorni» (facoltativo): 0=dom, 1=lun … 6=sab, separati da virgola.</div><table class="t" id="tbC"><thead><tr><th>Nome</th><th>Gruppo</th><th>Sigle</th><th>Minimo</th><th>Giorni</th><th></th></tr></thead><tbody>';
+  h += ipCop.map((c, i) => '<tr data-i="' + NVS_esc(i) + '"><td><input type="text" data-k="nome" value="' + E(c.nome) + '"></td><td><select data-k="gruppo">' + gopt(c.gruppo) + '</select></td><td><input type="text" data-k="sigle" value="' + E((c.sigle || []).join(',')) + '"></td><td style="width:80px"><input type="number" data-k="min" min="0" value="' + NVS_esc(c.min) + '"></td><td><input type="text" data-k="giorni" value="' + E((c.giorni || []).join(',')) + '"></td><td><button class="b red sm" data-delc="' + NVS_esc(i) + '">✖</button></td></tr>').join('') + '</tbody></table></div>';
+  const r = cfg.regole;
+  h += '<div class="card"><b>Regole dei controlli</b><div class="row" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">' +
+    '<div><label class="l">Riposo minimo tra due turni (ore)</label><input type="number" id="rReposo" value="' + NVS_esc(r.riposoMinOre) + '"></div>' +
+    '<div><label class="l">Se non rispettato è</label><select id="rGrav"><option value="avviso"' + (r.riposoGravita === 'errore' ? '' : ' selected') + '>un avviso</option><option value="errore"' + (r.riposoGravita === 'errore' ? ' selected' : '') + '>un errore</option></select></div>' +
+    '<div><label class="l">Giorni di lavoro di fila (massimo)</label><input type="number" id="rFila" value="' + NVS_esc(r.maxGiorniConsecutivi) + '"></div>' +
+    '<div><label class="l">Ore nella settimana (massimo)</label><input type="number" id="rOre" value="' + NVS_esc(r.maxOreSettimana) + '"></div>' +
+    '<input type="hidden" id="rTol" value="' + (r.tolleranzaMin === undefined ? 10 : NVS_esc(r.tolleranzaMin)) + '">' +
+    '<div><label class="l">Controlla lo smonto dopo la notte</label><select id="rSmonto"><option value="1"' + (r.controlloSmonto !== false ? ' selected' : '') + '>sì</option><option value="0"' + (r.controlloSmonto === false ? ' selected' : '') + '>no</option></select></div></div>' +
+    '<div class="hint">I valori di partenza seguono il D.Lgs. 66/2003 (11 ore di riposo, 6 giorni di fila, 48 ore a settimana). Il vostro contratto può prevedere deroghe: cambiali qui.</div>' +
+    '<label class="l" style="margin-top:8px">Altri giorni festivi (patrono, ponti): uno per riga, AAAA-MM-GG</label><textarea id="rFest" rows="3" style="width:260px">' + E((cfg.festiviExtra || []).join('\n')) + '</textarea></div>';
+  if (isAdmin()) h += '<div class="card"><b>Chi prepara i turni</b><div class="hint">Oltre alla Direzione, possono modificare la griglia, pubblicare il mese e decidere le richieste gli operatori spuntati qui (la spunta vale subito, senza «Salva»).</div><div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:6px">' + elenco.filter(o => !window.AuthCore.eGestione(o.incarico)).map(o => '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-resp="' + E(o.id) + '"' + (resp[o.id] === true ? ' checked' : '') + '> ' + E(o.name) + ' <small class="hint">' + E(o.incarico) + '</small></label>').join('') + '</div></div>';
+  h += '<div class="bar"><button class="b grn" id="bSalvaImp">💾 Salva le impostazioni</button><span class="hint">Le modifiche valgono per tutti i mesi.</span></div>';
+  $('p-impostazioni').innerHTML = h;
+}
+function leggiImp() {
+  const pers = [...document.querySelectorAll('#tbP tbody tr')].map(tr => { const i = +tr.dataset.i, b = ipPers[i], g = k => tr.querySelector('[data-k=' + k + ']'); return { id: b.id, nome: g('nome').value.trim(), gruppo: g('gruppo').value, opId: g('opId').value, nomeRegistro: b.nomeRegistro || '', ordine: Number(g('ordine').value) || 0, attivo: g('attivo').checked, ore: oreDaTxt(g('ore').value) }; });
+  const sig = [...document.querySelectorAll('#tbS tbody tr')].map(tr => { const g = k => tr.querySelector('[data-k=' + k + ']'); return { sigla: g('sigla').value.trim(), nome: g('nome').value.trim(), gruppi: g('gruppi').value.split(',').map(x => x.trim().toUpperCase()).filter(Boolean), tipo: g('tipo').value, orario: g('orario').value.trim(), oreConteggio: Number(g('oreConteggio').value) || 0, colore: g('colore').value }; });
+  const cop = [...document.querySelectorAll('#tbC tbody tr')].map(tr => { const i = +tr.dataset.i, g = k => tr.querySelector('[data-k=' + k + ']'); const c = { id: ipCop[i].id || ('c' + Date.now() + i), nome: g('nome').value.trim(), gruppo: g('gruppo').value, sigle: g('sigle').value.split(',').map(x => x.trim()).filter(Boolean), min: Number(g('min').value) || 0 }; const gg = g('giorni').value.split(',').map(x => x.trim()).filter(x => /^[0-6]$/.test(x)).map(Number); if (gg.length) c.giorni = gg; return c; });
+  return { pers, sig, cop };
+}
+function validaImp(x) {
+  if (x.pers.some(p => !p.nome)) return 'Una persona non ha il nome.';
+  const nomi = x.pers.map(p => lc(p.nome)); if (nomi.some((n, i) => nomi.indexOf(n) !== i)) return 'Ci sono due persone con lo stesso nome.';
+  if (x.sig.some(d => !d.sigla)) return 'Una sigla è vuota.';
+  const bad = x.sig.find(d => !T.orarioValido(d.orario)); if (bad) return 'Orario non valido per «' + bad.sigla + '»: usa il formato 06:00-14:00 (più turni separati da /).';
+  const bad2 = x.sig.find(d => d.tipo === 'lavoro' && !d.orario); if (bad2) return 'La sigla «' + bad2.sigla + '» è di tipo lavoro ma non ha un orario.';
+  const chiavi = {}; for (const d of x.sig) { const gs = d.gruppi.length ? d.gruppi : ['*']; for (const g of gs) { const k = T.normSigla(d.sigla) + '|' + g; if (chiavi[k]) return 'La sigla «' + d.sigla + '» è definita due volte per lo stesso gruppo.'; chiavi[k] = 1; } }
+  return '';
+}
+$('p-impostazioni').addEventListener('change', async e => {
+  const c = e.target.closest('input[data-resp]'); if (!c) return;
+  if (!isAdmin()) { c.checked = !c.checked; return toast('⚠️ Solo la Direzione sceglie chi prepara i turni.'); }
+  try { await window.TurniDB.impostaResponsabile(c.dataset.resp, c.checked); const o = elenco.find(x => x.id === c.dataset.resp); await logAudit('RESPONSABILE', (o ? o.name : c.dataset.resp) + (c.checked ? ' può preparare i turni' : ' non prepara più i turni')); toast('✅ Fatto.'); }
+  catch (x) { c.checked = !c.checked; toast('❌ ' + (x.message || x)); }
+});
+$('p-impostazioni').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'bDaOperatori') {
+    const x = leggiImp(); ipPers = x.pers.map((p, i) => Object.assign({}, ipPers[i], p)); ipSigle = x.sig; ipCop = x.cop.map((c, i) => Object.assign({}, ipCop[i], c));
+    const gia = new Set(ipPers.map(p => p.opId).filter(Boolean)), nomi = new Set(ipPers.map(p => lc(p.nome))); let ord = ipPers.reduce((n, p) => Math.max(n, p.ordine || 0), 0), n = 0;
+    const gruppoDa = inc => /infermier/i.test(inc) ? 'INF' : /\boss\b|socio.?sanit|assistent/i.test(inc) ? 'OSS' : window.AuthCore.eGestione(inc) || /coordinat|diret/i.test(inc) ? 'FISSI' : 'SERV';
+    elenco.forEach(o => { if (gia.has(o.id) || nomi.has(lc(o.name))) return; ipPers.push({ id: 'p_' + o.id, nome: o.name, gruppo: gruppoDa(o.incarico), ordine: ++ord, attivo: true, ore: {}, opId: o.id }); n++; });
+    htmlImpostazioni(); toast(n ? '👥 Aggiunte ' + n + ' persone dagli operatori: controlla i gruppi e poi «Salva le impostazioni».' : 'Tutti gli operatori sono già in elenco.'); return;
+  }
+  if (b.id === 'bAddP') { const x = leggiImp(); ipPers = x.pers.map((p, i) => Object.assign({}, ipPers[i], p)); ipSigle = x.sig; ipCop = x.cop.map((c, i) => Object.assign({}, ipCop[i], c)); ipPers.push({ id: 'p_nuova_' + Date.now().toString(36), nome: '', gruppo: 'OSS', ordine: ipPers.length + 1, attivo: true, ore: {} }); htmlImpostazioni(); }
+  else if (b.id === 'bAddS') { const x = leggiImp(); ipPers = x.pers.map((p, i) => Object.assign({}, ipPers[i], p)); ipSigle = x.sig; ipCop = x.cop.map((c, i) => Object.assign({}, ipCop[i], c)); ipSigle.push({ sigla: '', nome: '', gruppi: [], tipo: 'lavoro', orario: '', oreConteggio: 0, colore: '#e2e8f0' }); htmlImpostazioni(); }
+  else if (b.id === 'bAddC') { const x = leggiImp(); ipPers = x.pers.map((p, i) => Object.assign({}, ipPers[i], p)); ipSigle = x.sig; ipCop = x.cop.map((c, i) => Object.assign({}, ipCop[i], c)); ipCop.push({ id: 'c' + Date.now().toString(36), nome: '', gruppo: 'OSS', sigle: [], min: 1 }); htmlImpostazioni(); }
+  else if (b.dataset.delp !== undefined) {
+    const x = leggiImp(); ipPers = x.pers.map((p, i) => Object.assign({}, ipPers[i], p)); ipSigle = x.sig; ipCop = x.cop.map((c, i) => Object.assign({}, ipCop[i], c));
+    const p = ipPers[+b.dataset.delp]; if (!p) return;
+    if (!confirm('Elimino «' + (p.nome || 'persona senza nome') + '» dall\'elenco dei turni?\nI turni già scritti per questa persona non verranno più mostrati.\nPer non vederla solo per un periodo, togli invece la spunta «Attiva».')) return;
+    ipPers.splice(+b.dataset.delp, 1); htmlImpostazioni(); toast('🗑️ Persona tolta dall\'elenco: premi «Salva le impostazioni» per confermare.');
+  }
+  else if (b.dataset.del !== undefined || b.dataset.delc !== undefined) { const x = leggiImp(); ipPers = x.pers.map((p, i) => Object.assign({}, ipPers[i], p)); ipSigle = x.sig; ipCop = x.cop.map((c, i) => Object.assign({}, ipCop[i], c)); if (b.dataset.del !== undefined) ipSigle.splice(+b.dataset.del, 1); else ipCop.splice(+b.dataset.delc, 1); htmlImpostazioni(); }
+  else if (b.id === 'bSalvaImp') {
+    if (!puoModificare()) return toast('⚠️ Solo la Direzione e i responsabili dei turni cambiano le impostazioni.');
+    const x = leggiImp(), er = validaImp(x); if (er) return toast('⚠️ ' + er);
+    const nuovo = { sigle: x.sig, gruppi: cfg.gruppi, coperture: x.cop, persone: x.pers, regole: { riposoMinOre: Number($('rReposo').value) || 0, riposoGravita: $('rGrav').value, maxGiorniConsecutivi: Number($('rFila').value) || 6, maxOreSettimana: Number($('rOre').value) || 48, tolleranzaMin: Number($('rTol').value) || 0, controlloSmonto: $('rSmonto').value === '1' }, festiviExtra: $('rFest').value.split(/\s+/).filter(v => /^\d{4}-\d{2}-\d{2}$/.test(v)) };
+    try { await setDoc(doc(db, 'turni_config', 'main'), Object.assign({}, nuovo, { rev: ((cfgDoc && cfgDoc.rev) || 0) + 1, modDa: op(), modTs: Date.now() })); await logAudit('IMPOSTAZIONI', 'Impostazioni dei turni salvate (' + x.pers.length + ' persone, ' + x.sig.length + ' sigle, ' + x.cop.length + ' coperture).'); toast('✅ Impostazioni salvate.'); }
+    catch (er2) { toast('❌ ' + (er2.message || er2)); }
+  }
+});
+
+/* ================= IMPORTAZIONE DA EXCEL ================= */
+$('fXlsx').addEventListener('change', async () => {
+  const f = $('fXlsx').files[0]; if (!f) return;
+  try {
+    const x = await X.leggi(await f.arrayBuffer()), r = T.daFoglio(x.get, 120, ym);
+    if (!r.persone.length) return toast('⚠️ ' + (r.avvisi[0] || 'Nel foglio non trovo persone.'));
+    const noti = new Set(cfg.sigle.map(d => T.normSigla(d.sigla))), ignote = {};
+    r.persone.forEach(p => Object.keys(r.celle[p.id]).forEach(d => { const s = r.celle[p.id][d]; if (!T.trovaSigla(cfg.sigle, s, p.gruppo)) ignote[s] = (ignote[s] || 0) + 1; }));
+    const ex = id => cfg.persone.find(c => lc(c.nome) === lc(id));
+    $('printHost').insertAdjacentHTML('afterend', '<div id="modal"><div class="mb"><b style="font-size:1.15em">📥 Importa i turni dal foglio «' + E(x.nome) + '»</b><div class="row" style="margin:10px 0"><label class="l">Mese da importare</label><input type="month" id="imMese" value="' + E(r.ym || ym) + '"></div>' +
+      '<div>Trovate <b>' + r.persone.length + '</b> persone: ' + cfg.gruppi.map(g => { const n = r.persone.filter(p => p.gruppo === g.id).length; return n ? n + ' ' + E(g.nome) : ''; }).filter(Boolean).join(', ') + '. Già presenti nel sistema: <b>' + r.persone.filter(p => ex(p.nome)).length + '</b>.</div>' +
+      (Object.keys(ignote).length ? '<div class="hint" style="color:#9a3412"><b>Sigle non presenti nel catalogo</b> (restano scritte ma contano 0 ore finché non le definisci in «Impostazioni»): ' + Object.keys(ignote).map(k => E(k) + ' (' + ignote[k] + ')').join(', ') + '.</div>' : '') +
+      (r.avvisi.length ? '<div class="hint">' + r.avvisi.map(E).join('<br>') + '</div>' : '') +
+      '<div class="hint">Le caselle del mese scelto vengono <b>sostituite</b> con quelle del foglio. Poi controlli la griglia e pubblichi.</div>' +
+      '<div class="bar" style="justify-content:flex-end"><button class="b gr" id="imNo">Annulla</button><button class="b grn" id="imSi">Importa</button></div></div></div>');
+    $('imNo').onclick = () => $('modal').remove();
+    $('imSi').onclick = async () => {
+      const m = $('imMese').value; if (!/^\d{4}-\d{2}$/.test(m)) return toast('Scegli il mese.');
+      if (T.giorniDelMese(m) !== r.ngiorni && !confirm('Il foglio ha ' + r.ngiorni + ' giorni e il mese scelto ne ha ' + T.giorniDelMese(m) + '. Importo lo stesso?')) return;
+      $('imSi').disabled = true;
+      try {
+        const mappa = {}, pers = cfg.persone.map(p => Object.assign({}, p)); let ord = pers.reduce((n, p) => Math.max(n, p.ordine || 0), 0);
+        r.persone.forEach(p => { const e = ex(p.nome); if (e) mappa[p.id] = e.id; else { mappa[p.id] = p.id; pers.push({ id: p.id, nome: p.nome, gruppo: p.gruppo, ordine: ++ord, attivo: true, ore: {}, opId: '' }); } });
+        const celle = {}; r.persone.forEach(p => { celle[mappa[p.id]] = {}; Object.keys(r.celle[p.id]).forEach(d => { if (+d <= T.giorniDelMese(m)) celle[mappa[p.id]][d] = r.celle[p.id][d]; }); });
+        await setDoc(doc(db, 'turni_config', 'main'), Object.assign({}, mergeCfg(cfgDoc), { persone: pers, rev: ((cfgDoc && cfgDoc.rev) || 0) + 1, modDa: op(), modTs: Date.now() }));
+        await scriviCelle(m, {}, { stato: 'bozza', previsto: null }, celle);
+        await logAudit('IMPORT_EXCEL', 'Importato il foglio «' + x.nome + '» nel mese ' + m + ' (' + r.persone.length + ' persone).');
+        $('modal').remove(); toast('✅ Importati i turni di ' + T.etichettaMese(m) + '.'); if (m !== ym) { ym = m; apriMese(); } tab = 'griglia'; drawAll();
+      } catch (er) { $('imSi').disabled = false; toast('❌ ' + (er.message || er)); }
+    };
+  } catch (er) { toast('❌ ' + (er.message || 'File non leggibile.')); }
+});
+
+/* ================= EXCEL e STAMPA ================= */
+function nuovoStile() { const st = [], ix = {}; return { stili: st, s: o => { const k = JSON.stringify(o); if (ix[k] === undefined) { st.push(o); ix[k] = st.length; } return ix[k]; } }; }
+function scarica(bytes, nome) { const u = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+function esportaExcel() {
+  const { info, P, V, cov } = K, st = nuovoStile(), S = st.s, righe = [], n = info.n;
+  righe.push([{ v: 'Residenza Ponte D\'Oro - turni - ' + T.etichettaMese(ym) + (mese && mese.stato === 'pubblicato' ? '' : ' (bozza)'), s: S({ grande: true }) }]); righe.push([]);
+  righe.push([{ v: 'Persona', s: S({ grassetto: true, bg: '#e2e8f0', bordo: true }) }].concat(info.giorni.map(g => ({ v: g.d, s: S({ grassetto: true, centro: true, bordo: true, bg: g.festivo ? '#fecaca' : g.we ? '#fde68a' : '#e2e8f0' }) })), ['G.L', 'Notti', 'Ore pres.', 'Ore conteggio'].map(t => ({ v: t, s: S({ grassetto: true, centro: true, bordo: true, bg: '#e2e8f0' }) }))));
+  righe.push([''].concat(info.giorni.map(g => ({ v: T.DOW[g.dow], s: S({ centro: true, bordo: true, corsivo: true }) }))));
+  cfg.gruppi.forEach(gr => {
+    const ps = P.filter(p => p.gruppo === gr.id); if (!ps.length) return;
+    righe.push([{ v: gr.nome, s: S({ grassetto: true, bg: '#dbeafe', bordo: true }) }]);
+    ps.forEach(p => { const c = T.conteggi(V, p, cfg.sigle, info); righe.push([{ v: p.nome, s: S({ grassetto: true, bordo: true }) }].concat(info.giorni.map(g => { const s = T.cellaDi(V, p.id, g.d); return { v: s, s: S({ centro: true, bordo: true, grassetto: true, bg: s ? colorDi(p, s) : '' }) }; }), [c.lavorati, c.notti, c.orePresenza, c.oreConteggio].map(v => ({ v: v, s: S({ centro: true, bordo: true }) })))); });
+  });
+  righe.push([]); righe.push([{ v: 'Copertura (persone in servizio)', s: S({ grassetto: true }) }]);
+  (cfg.coperture || []).forEach(rg => { righe.push([{ v: rg.nome + ' (min ' + rg.min + ')', s: S({ bordo: true }) }].concat(info.giorni.map(g => { const x = (cov[rg.id] || []).filter(y => y.d === g.d)[0]; return x ? { v: x.n, s: S({ centro: true, bordo: true, bg: x.ok ? '#d1fae5' : '#fecaca', grassetto: !x.ok }) } : ''; }))); });
+  righe.push([]); righe.push([{ v: 'Legenda', s: S({ grassetto: true }) }]);
+  cfg.sigle.forEach(d => righe.push([{ v: d.sigla, s: S({ centro: true, bordo: true, grassetto: true, bg: d.colore }) }, { v: d.nome + (d.orario ? ' – ' + d.orario : '') + ((d.gruppi || []).length ? ' (' + d.gruppi.join('/') + ')' : '') }]));
+  /* foglio 2: conteggi per gruppo */
+  const r2 = [[{ v: 'Conteggi – ' + T.etichettaMese(ym), s: S({ grande: true }) }]];
+  cfg.gruppi.forEach(gr => {
+    const ps = P.filter(p => p.gruppo === gr.id); if (!ps.length || gr.id === 'FISSI') return; const col = T.colonneConteggio(gr.id, cfg.sigle), hs = S({ grassetto: true, centro: true, bordo: true, bg: '#e2e8f0' });
+    r2.push([]); r2.push([{ v: gr.nome, s: S({ grassetto: true }) }]); r2.push(['Persona', 'G.L'].concat(col, ['R', 'S', 'F', 'P', 'M', 'Notti', 'Festivi', 'Weekend', 'Ore presenza', 'Ore conteggio']).map(t => ({ v: t, s: hs })));
+    ps.forEach(p => { const c = T.conteggi(V, p, cfg.sigle, info), bs = S({ centro: true, bordo: true }); r2.push([{ v: p.nome, s: S({ bordo: true, grassetto: true }) }, c.lavorati].concat(col.map(s => c.per[s] || ''), [c.riposi, c.smonti, c.ferie, c.permessi, c.malattia, c.notti, c.festivi, c.weekend, c.orePresenza, c.oreConteggio]).map((v, i) => i === 0 ? v : { v: v === 0 ? '' : v, s: bs })); });
+  });
+  const bytes = X.scrivi({ stili: st.stili, fogli: [{ nome: 'Turni ' + ym, righe: righe, larghezze: [26].concat(new Array(n).fill(4.3), [7, 7, 9, 12]), blocca: { righe: 4, colonne: 1 } }, { nome: 'Conteggi', righe: r2, larghezze: [26, 6].concat(new Array(16).fill(9)) }] });
+  scarica(bytes, 'turni_' + ym + '.xlsx'); toast('📤 File Excel creato.');
+}
+function stampaGriglia() {
+  const { info, P, V, cov } = K; let h = '<div class="pg"><h1>Residenza Ponte D\'Oro – Turni del personale – ' + E(T.etichettaMese(ym)) + '</h1><div style="margin-bottom:2mm">Comunità alloggio per anziani' + (mese && mese.stato === 'pubblicato' ? '' : ' · <b>BOZZA</b>') + '</div><table><thead><tr><th class="nm">Persona</th>' + info.giorni.map(g => '<th style="background:' + (g.festivo ? '#fecaca' : g.we ? '#fde68a' : '#e2e8f0') + '">' + NVS_esc(g.d) + '<br>' + NVS_esc(T.DOW[g.dow].slice(0, 1)) + '</th>').join('') + '<th>G.L</th><th>Ore</th></tr></thead><tbody>';
+  cfg.gruppi.forEach(gr => { const ps = P.filter(p => p.gruppo === gr.id); if (!ps.length) return; h += '<tr class="gh"><td colspan="' + (NVS_esc(n0(info) + 3)) + '">' + E(gr.nome) + '</td></tr>'; ps.forEach(p => { const c = T.conteggi(V, p, cfg.sigle, info); h += '<tr><td class="nm">' + E(p.nome) + '</td>' + info.giorni.map(g => { const s = T.cellaDi(V, p.id, g.d); return '<td style="background:' + (s ? colorDi(p, s) : '#fff') + ';font-weight:700">' + E(s) + '</td>'; }).join('') + '<td>' + NVS_esc(c.lavorati) + '</td><td>' + NVS_esc(c.oreConteggio) + '</td></tr>'; }); });
+  (cfg.coperture || []).forEach(rg => { h += '<tr class="cv"><td class="nm" style="font-weight:600">' + E(rg.nome) + '</td>' + info.giorni.map(g => { const x = (cov[rg.id] || []).filter(y => y.d === g.d)[0]; return '<td class="' + (x && !x.ok ? 'ko' : '') + '">' + (x ? NVS_esc(x.n) : '') + '</td>'; }).join('') + '<td></td><td></td></tr>'; });
+  h += '</tbody></table><div class="leg" style="display:flex;flex-wrap:wrap;gap:2mm;margin-top:2mm">' + cfg.sigle.map(d => '<span style="background:' + E(d.colore) + ';padding:0 1.5mm"><b>' + E(d.sigla) + '</b> ' + E(d.nome) + (d.orario ? ' ' + E(d.orario) : '') + '</span>').join('') + '</div><div style="display:flex;gap:20mm;margin-top:8mm"><div style="flex:1;border-top:1px solid #000;padding-top:1mm">Firma del responsabile turni</div><div style="flex:1;border-top:1px solid #000;padding-top:1mm">Firma della Direzione</div></div><div style="font-size:7pt;margin-top:2mm">Stampato il ' + E(stampTxt()) + ' da ' + E(op()) + '. Documento riservato: contiene dati del personale.</div></div>';
+  $('printHost').innerHTML = h; document.body.classList.add('printing'); logAudit('STAMPA', 'Stampa dei turni ' + ym + '.'); setTimeout(() => window.print(), 60);
+}
+const n0 = info => info.n;
+window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
+
+/* ================= ECONOMIA (solo Direzione) ================= */
+function drawEconomia() {
+  if (!isAdmin()) { $('p-economia').innerHTML = ''; return; }
+  if (document.activeElement && $('p-economia').contains(document.activeElement)) return;
+  const { info, P, V } = K, pe = eco.persone || {}; let tot = 0;
+  let h = '<div class="card"><div class="bar"><b>Costi del personale – ' + E(T.etichettaMese(ym)) + '</b> <span class="pill r">riservato alla Direzione</span><span class="sp"></span><button class="b gr" id="bEcoXl">📤 Excel</button></div><div class="hint">Totale = ore conteggio × (tariffa oraria + premio orario) + importo fisso. Le tariffe si impostano per persona. Sono visibili solo alla Direzione: stanno in un archivio separato che gli altri operatori non possono leggere.</div><div style="overflow:auto"><table class="t" id="tbE"><thead><tr><th>Persona</th><th>Ore conteggio</th><th>Tariffa €/h</th><th>Premio €/h</th><th>Importo fisso €</th><th>Note</th><th>Totale €</th></tr></thead><tbody>';
+  P.filter(p => p.gruppo !== 'FISSI').forEach(p => {
+    const c = T.conteggi(V, p, cfg.sigle, info), e = pe[p.id] || {}, t = c.oreConteggio * ((+e.tariffa || 0) + (+e.premio || 0)) + (+e.fisso || 0); tot += t;
+    h += '<tr data-p="' + E(p.id) + '"><td><b>' + E(p.nome) + '</b></td><td class="n">' + NVS_esc(c.oreConteggio) + '</td><td><input type="number" step="0.01" data-k="tariffa" value="' + (e.tariffa === undefined ? '' : NVS_esc(e.tariffa)) + '"></td><td><input type="number" step="0.01" data-k="premio" value="' + (e.premio === undefined ? '' : NVS_esc(e.premio)) + '"></td><td><input type="number" step="0.01" data-k="fisso" value="' + (e.fisso === undefined ? '' : NVS_esc(e.fisso)) + '"></td><td><input type="text" data-k="nota" value="' + E(e.nota || '') + '"></td><td class="n"><b>' + (Math.round(t * 100) / 100).toFixed(2) + '</b></td></tr>';
+  });
+  h += '</tbody><tfoot><tr><th colspan="6" style="text-align:right">Totale del mese</th><th class="n">' + (Math.round(tot * 100) / 100).toFixed(2) + '</th></tr></tfoot></table></div><div class="bar" style="margin-top:8px"><button class="b grn" id="bEcoSalva">💾 Salva tariffe</button></div></div>';
+  $('p-economia').innerHTML = h;
+}
+$('p-economia').addEventListener('input', e => {
+  const tr = e.target.closest('#tbE tbody tr'); if (!tr || !K) return;
+  const p = K.P.find(x => x.id === tr.dataset.p); if (!p) return;
+  const g = k => +((tr.querySelector('[data-k=' + k + ']') || {}).value || 0), c = T.conteggi(K.V, p, cfg.sigle, K.info);
+  const t = c.oreConteggio * (g('tariffa') + g('premio')) + g('fisso'), cel = tr.lastElementChild; if (cel) cel.textContent = (Math.round(t * 100) / 100).toFixed(2);
+  let tot = 0; document.querySelectorAll('#tbE tbody tr').forEach(r => { tot += +(r.lastElementChild.textContent) || 0; });
+  const f = document.querySelector('#tbE tfoot th.n'); if (f) f.textContent = (Math.round(tot * 100) / 100).toFixed(2);
+});
+$('p-economia').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || !isAdmin()) return;
+  if (b.id === 'bEcoSalva') {
+    const persone = {}; document.querySelectorAll('#tbE tbody tr').forEach(tr => { const g = k => tr.querySelector('[data-k=' + k + ']').value, o = {}; if (g('tariffa') !== '') o.tariffa = Number(g('tariffa')); if (g('premio') !== '') o.premio = Number(g('premio')); if (g('fisso') !== '') o.fisso = Number(g('fisso')); if (g('nota').trim()) o.nota = g('nota').trim(); persone[tr.dataset.p] = o; });
+    try { await setDoc(doc(db, 'turni_economia', 'main'), { persone, rev: (eco.rev || 0) + 1, modDa: op(), modTs: Date.now() }); await logAudit('ECONOMIA', 'Tariffe e premi del personale aggiornati.'); toast('✅ Tariffe salvate.'); if (document.activeElement) document.activeElement.blur(); drawEconomia(); } catch (x) { toast('❌ ' + (x.message || x)); }
+  } else if (b.id === 'bEcoXl') {
+    const { info, P, V } = K, pe = eco.persone || {}, st = nuovoStile(), S = st.s, hs = S({ grassetto: true, centro: true, bordo: true, bg: '#e2e8f0' }), r = [[{ v: 'Costi del personale – ' + T.etichettaMese(ym) + ' (RISERVATO)', s: S({ grande: true }) }], [], ['Persona', 'Gruppo', 'Ore conteggio', 'Tariffa €/h', 'Premio €/h', 'Importo fisso €', 'Totale €', 'Note'].map(t => ({ v: t, s: hs }))]; let tot = 0;
+    P.filter(p => p.gruppo !== 'FISSI').forEach(p => { const c = T.conteggi(V, p, cfg.sigle, info), x = pe[p.id] || {}, t = Math.round((c.oreConteggio * ((+x.tariffa || 0) + (+x.premio || 0)) + (+x.fisso || 0)) * 100) / 100; tot += t; r.push([{ v: p.nome, s: S({ bordo: true }) }, p.gruppo, c.oreConteggio, x.tariffa === undefined ? '' : x.tariffa, x.premio === undefined ? '' : x.premio, x.fisso === undefined ? '' : x.fisso, t, x.nota || ''].map((v, i) => i === 0 ? v : { v: v, s: S({ bordo: true }) })); });
+    r.push([{ v: 'Totale', s: S({ grassetto: true }) }, '', '', '', '', '', { v: Math.round(tot * 100) / 100, s: S({ grassetto: true }) }]);
+    scarica(X.scrivi({ stili: st.stili, fogli: [{ nome: 'Costi ' + ym, righe: r, larghezze: [28, 9, 14, 12, 12, 14, 12, 30], orizzontale: true }] }), 'costi_personale_' + ym + '.xlsx'); logAudit('ECONOMIA_EXCEL', 'Esportato il file dei costi del personale ' + ym + '.');
+  }
+});
+
+/* ---- avvio ---- */
+apriMese(); drawAll();
+</script>
+</body>
+</html>
