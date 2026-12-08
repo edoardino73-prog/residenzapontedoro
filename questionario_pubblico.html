@@ -2,216 +2,133 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="robots" content="noindex, nofollow">
-    <title>La tua opinione - Residenza Ponte D'Oro</title>
+    <title>Il tuo parere - Residenza Ponte D'Oro</title>
 
-    <!-- Solo app + auth + database: questa pagina SCRIVE un voto, non legge nulla -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="tema_stagionale.js"></script>
 
     <style>
-        :root {
-            --teal: #1793a6;
-            --teal-dark: #0f6e7d;
-            --ink: #1f2d3a;
-            --muted: #5b6b7a;
-            --line: #d5dde4;
-            --bg: #f1f5f8;
-            --star: #f39c12;
-        }
         * { box-sizing: border-box; }
-        body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.5; }
-        main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
-        header { padding: 8px 0 18px; }
-        header .struttura { margin: 0; font-size: 14px; font-weight: 600; color: var(--teal-dark); }
-        header h1 { margin: 4px 0 6px; font-size: 26px; line-height: 1.2; }
-        header p { margin: 0; color: var(--muted); font-size: 15px; }
-
-        form, .esito { background: #fff; border-radius: 10px; padding: 20px 18px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
-        fieldset { border: 0; margin: 0 0 18px; padding: 0; }
-        legend { font-weight: 600; font-size: 16px; padding: 0; margin-bottom: 8px; }
-
-        .voti { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-        .voti input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-        .voti label {
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            min-height: 52px; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer;
-            font-size: 13px; color: var(--muted); background: #fff; user-select: none;
-        }
-        .voti label span { font-size: 20px; line-height: 1; filter: grayscale(1); opacity: .45; }
-        .voti input:checked + label { border-color: var(--star); background: #fff7e6; color: var(--ink); font-weight: 600; }
-        .voti input:checked + label span { filter: none; opacity: 1; }
-        .voti input:focus-visible + label { outline: 3px solid var(--teal); outline-offset: 2px; }
-        .scala { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
-
-        .campo { display: flex; flex-direction: column; margin-bottom: 16px; }
-        .campo label { font-weight: 600; font-size: 15px; margin-bottom: 6px; }
-        .campo small { color: var(--muted); font-weight: 400; }
-        input[type=text], textarea { width: 100%; padding: 11px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; }
-        input[type=text]:focus-visible, textarea:focus-visible { outline: 3px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
-
-        .trap { position: absolute; left: -9999px; height: 0; overflow: hidden; }
-
-        button { width: 100%; padding: 14px; border: 0; border-radius: 8px; background: var(--teal); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
-        button:hover { background: var(--teal-dark); }
-        button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-        button:disabled { background: #94a3b8; cursor: default; }
-
-        .errore { margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; background: #fdecea; color: #8a1f17; font-size: 14px; }
-        .esito { text-align: center; padding: 36px 20px; }
-        .esito h2 { margin: 0 0 8px; font-size: 22px; }
-        .esito p { margin: 0; color: var(--muted); }
-        [hidden] { display: none !important; }
-
-        @media (prefers-reduced-motion: no-preference) {
-            .voti label { transition: background .15s, border-color .15s; }
-        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: var(--t-sfondo, #f4f6f9); color: var(--t-testo, #2c3e50); padding: 16px; }
+        .card { max-width: 520px; margin: 0 auto; position: relative; z-index: 1; background: var(--t-card, #fff); padding: 22px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+        h1 { font-size: 20px; margin: 0 0 4px; color: var(--t-h1, #0f766e); }
+        p.sub { margin: 0 0 18px; color: var(--t-tenue, #475569); font-size: 14px; }
+        .voce { margin-bottom: 16px; }
+        .voce > span { display: block; font-weight: 600; margin-bottom: 6px; }
+        .stelle { display: flex; gap: 6px; }
+        .stelle input { position: absolute; opacity: 0; pointer-events: none; }
+        .stelle label { flex: 1; text-align: center; padding: 10px 0; border: 2px solid var(--t-bordo, #cbd5e1); border-radius: 8px; font-size: 18px; cursor: pointer; user-select: none; }
+        .stelle input:checked + label { background: var(--t-accento, #b45309); border-color: var(--t-accento, #b45309); color: #fff; font-weight: bold; }
+        .stelle input:focus-visible + label { outline: 3px solid var(--t-primario, #0f766e); }
+        textarea { width: 100%; padding: 10px; border: 1px solid #ced4da; border-radius: 6px; font: inherit; }
+        button { width: 100%; padding: 14px; border: 0; border-radius: 8px; background: var(--t-accento, #b45309); color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+        button:disabled { opacity: .6; }
+        .nota { font-size: 12px; color: var(--t-tenue, #475569); margin-top: 12px; }
+        .fascia-tema { margin: -6px 0 10px; }
+        #grazie { display: none; text-align: center; padding: 30px 0; }
+        #errore { color: #dc2626; font-size: 14px; margin-top: 10px; display: none; }
     </style>
 </head>
 <body>
-<main>
-    <header>
-        <p class="struttura">Residenza Ponte D'Oro</p>
-        <h1>La tua opinione conta</h1>
-        <p>Dai un voto da 1 a 5 a ogni servizio. Ci vuole un minuto.</p>
-    </header>
+    <div class="card">
+        <div id="modulo">
+            <div data-tema-fascia class="fascia-tema"></div>
+            <h1>La tua opinione è importante</h1>
+            <p class="sub">Residenza Servita Ponte D'Oro · Il questionario è anonimo: non ti chiediamo nome né dati personali.</p>
 
-    <form id="form" novalidate>
-        <p class="errore" id="errore" role="alert" hidden></p>
+            <div class="voce"><span>🥩 Ristorazione</span><div class="stelle" data-voce="cibo"></div></div>
+            <div class="voce"><span>🧹 Pulizia e igiene</span><div class="stelle" data-voce="igiene"></div></div>
+            <div class="voce"><span>🧑‍⚕️ Personale</span><div class="stelle" data-voce="personale"></div></div>
+            <div class="voce"><span>🎨 Animazione e attività</span><div class="stelle" data-voce="attivita"></div></div>
+            <div class="voce"><span>🏨 Struttura e comfort</span><div class="stelle" data-voce="struttura"></div></div>
 
-        <div id="gruppi"></div>
+            <div class="voce">
+                <span>Suggerimenti o osservazioni (facoltativo)</span>
+                <textarea id="note" rows="3" maxlength="500" placeholder="Non scrivere nomi o dati che identificano te o altre persone"></textarea>
+            </div>
 
-        <div class="campo">
-            <label for="soggetto">Il tuo nome <small>(facoltativo)</small></label>
-            <input type="text" id="soggetto" maxlength="120" autocomplete="name">
+            <button id="invia" type="button">Invia il questionario</button>
+            <div id="errore">Non è stato possibile inviare. Riprova tra qualche istante.</div>
+            <p class="nota">1 = molto insoddisfatto · 5 = molto soddisfatto. Le risposte sono usate solo in forma aggregata per migliorare il servizio.</p>
         </div>
-
-        <div class="campo">
-            <label for="note">Suggerimenti o segnalazioni <small>(facoltativo)</small></label>
-            <textarea id="note" rows="3" maxlength="500"></textarea>
+        <div id="grazie">
+            <h1>Grazie! ✅</h1>
+            <p class="sub">Il tuo parere è stato inviato.</p>
         </div>
+    </div>
 
-        <!-- campo trappola per i bot: le persone non lo vedono -->
-        <div class="trap" aria-hidden="true">
-            <label>Sito web <input type="text" id="sito" tabindex="-1" autocomplete="off"></label>
-        </div>
-
-        <button type="submit" id="invia">Invia il questionario</button>
-    </form>
-
-    <section class="esito" id="esito" hidden>
-        <h2>Grazie, abbiamo ricevuto il tuo voto</h2>
-        <p>Le tue risposte ci aiutano a migliorare la vita in struttura.</p>
-    </section>
-</main>
-
-<script>
-    const firebaseConfig = {
-        apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
-        authDomain: "residenza-ponte-d-oro.firebaseapp.com",
-        databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
-        projectId: "residenza-ponte-d-oro",
-        storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
-        messagingSenderId: "646708586773",
-        appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const fbDb = firebase.database();
-
-    // stesse chiavi e stesse etichette del form di gestione
-    const AREE = [
-        { key: 'cibo',      label: 'Ristorazione' },
-        { key: 'igiene',    label: 'Igiene' },
-        { key: 'personale', label: 'Personale' },
-        { key: 'attivita',  label: 'Animazione' },
-        { key: 'struttura', label: 'Struttura' }
-    ];
-
-    const gruppi = document.getElementById('gruppi');
-    AREE.forEach(a => {
-        const fs = document.createElement('fieldset');
-        const lg = document.createElement('legend');
-        lg.textContent = a.label;
-        const box = document.createElement('div');
-        box.className = 'voti';
-        for (let n = 1; n <= 5; n++) {
-            const inp = document.createElement('input');
-            inp.type = 'radio'; inp.name = a.key; inp.value = String(n); inp.id = `${a.key}_${n}`;
-            const lab = document.createElement('label');
-            lab.htmlFor = inp.id;
-            const st = document.createElement('span'); st.textContent = '⭐';
-            lab.append(st, document.createTextNode(String(n)));
-            box.append(inp, lab);
-        }
-        const scala = document.createElement('div');
-        scala.className = 'scala';
-        scala.innerHTML = '<span>Scarso</span><span>Ottimo</span>';
-        fs.append(lg, box, scala);
-        gruppi.appendChild(fs);
-    });
-
-    // autenticazione anonima: serve solo per poter scrivere il voto
-    let pronto = false;
-    // Se sul dispositivo c'è già una sessione (es. personale che prova il QR) la si usa: un nuovo accesso anonimo la sostituirebbe
-    let avviato = false;
-    firebase.auth().onAuthStateChanged(u => {
-        pronto = !!u;
-        if (!u && !avviato) {
-            avviato = true;
-            firebase.auth().signInAnonymously().catch(e => console.error('Auth:', e));
-        }
-    });
-
-    function dataLocale() {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-    function mostraErrore(msg) {
-        const e = document.getElementById('errore');
-        e.textContent = msg; e.hidden = !msg;
-    }
-    function fine() {
-        document.getElementById('form').hidden = true;
-        document.getElementById('esito').hidden = false;
-        window.scrollTo(0, 0);
-    }
-
-    document.getElementById('form').addEventListener('submit', ev => {
-        ev.preventDefault();
-        mostraErrore('');
-
-        // bot: finge successo senza scrivere nulla
-        if (document.getElementById('sito').value) return fine();
-
-        const voti = {};
-        for (const a of AREE) {
-            const sel = document.querySelector(`input[name="${a.key}"]:checked`);
-            if (!sel) return mostraErrore(`Manca il voto per: ${a.label}.`);
-            voti[a.key] = sel.value; // "1".."5"
-        }
-        if (!pronto) return mostraErrore('Connessione in corso, riprova tra un secondo.');
-
-        const btn = document.getElementById('invia');
-        btn.disabled = true; btn.textContent = 'Invio in corso...';
-
-        const record = {
-            id: Date.now(),
-            data: dataLocale(),
-            soggetto: document.getElementById('soggetto').value.trim().slice(0, 120) || 'Anonimo',
-            ...voti,
-            note: document.getElementById('note').value.trim().slice(0, 500) || '-'
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+            authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+            databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+            projectId: "residenza-ponte-d-oro",
+            storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+            messagingSenderId: "646708586773",
+            appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
         };
+        // Istanza separata: non interferisce con l'eventuale accesso del personale nello stesso browser
+        const appPubblica = firebase.initializeApp(firebaseConfig, 'questionario');
+        const fbDb = appPubblica.database();
+        let autenticato = false;
+        TemaStagionale.carica(null); // subito l'aspetto del periodo; poi, se la struttura ha scelto altro, si aggiorna
+        appPubblica.auth().signInAnonymously().catch(e => console.error("Auth err:", e));
+        appPubblica.auth().onAuthStateChanged(u => {
+            autenticato = !!u;
+            if (u) fbDb.ref('portale_pubblico/tema').once('value').then(s => { if (s.val()) TemaStagionale.carica(s.val()); }).catch(() => {});
+        });
 
-        fbDb.ref('gestionale_db/surveys/' + record.id).set(record)
-            .then(fine)
-            .catch(err => {
-                console.error(err);
-                mostraErrore("Non siamo riusciti a inviare il questionario. Controlla la connessione e riprova.");
-                btn.disabled = false; btn.textContent = 'Invia il questionario';
+        // Costruzione dei selettori 1..5 (nessun valore preselezionato)
+        document.querySelectorAll('.stelle').forEach(box => {
+            const voce = box.dataset.voce;
+            for (let i = 1; i <= 5; i++) {
+                const id = `${voce}_${i}`;
+                box.insertAdjacentHTML('beforeend',
+                    `<input type="radio" name="${voce}" id="${id}" value="${i}"><label for="${id}">${i}</label>`);
+            }
+        });
+
+        document.getElementById('invia').addEventListener('click', () => {
+            const voti = {};
+            for (const v of ['cibo', 'igiene', 'personale', 'attivita', 'struttura']) {
+                const sel = document.querySelector(`input[name="${v}"]:checked`);
+                if (!sel) return alert("Per favore dai un voto a tutte le voci da 1 a 5.");
+                voti[v] = sel.value;
+            }
+            if (!autenticato) { document.getElementById('errore').style.display = 'block'; return; }
+
+            const btn = document.getElementById('invia');
+            btn.disabled = true;
+            const id = Date.now() + Math.floor(Math.random() * 1000);
+            const record = Object.assign({
+                id: id,
+                data: new Date().toISOString().split('T')[0],
+                soggetto: "Anonimo",
+                note: document.getElementById('note').value.trim().substring(0, 500) || "-",
+                origine: "QR"
+            }, voti);
+
+            fbDb.ref('gestionale_db/surveys/' + id).set(record).then(() => {
+                document.getElementById('modulo').style.display = 'none';
+                document.getElementById('grazie').style.display = 'block';
+            }).catch(() => {
+                btn.disabled = false;
+                document.getElementById('errore').style.display = 'block';
             });
-    });
-</script>
+        });
+    </script>
+<script src="colore_ospiti.js"></script>
 </body>
 </html>

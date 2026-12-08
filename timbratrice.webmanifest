@@ -1,0 +1,41 @@
+{
+  "id": "./timbratrice.html",
+  "name": "Timbratrice Ponte D'Oro",
+  "short_name": "Timbratrice",
+  "description": "Timbrature dei dipendenti con badge NFC – Residenza Ponte D'Oro",
+  "lang": "it",
+  "start_url": "./timbratrice.html?app=1",
+  "scope": "./timbratrice.html",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icone/timbratrice-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icone/timbratrice-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icone/timbratrice-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icone/timbratrice-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -2,6 +2,15 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Alloggiati Web Polizia di Stato - Residenza Ponte D'Oro</title>
     
@@ -9,6 +18,9 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="comuni_alloggiati.js"></script>
+    <script src="alloggiati_core.js"></script>
 
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f6f9; padding: 25px; color: #2c3e50; }
@@ -36,64 +48,89 @@
         <div class="header-bar">
             <div>
                 <h2>👮 Portale Alloggiati Web (Polizia di Stato)</h2>
-                <small style="color: #64748b;">Generazione file tracciato a norma T.U.L.P.S. (168 caratteri)</small>
+                <small style="color: #64748b;">File per il portale della Questura (art. 109 T.U.L.P.S.) — tracciato ufficiale da 168 caratteri</small>
             </div>
             <a href="index.html" class="btn btn-dark">🏛️ Torna al Gestionale</a>
         </div>
 
-        <div class="alert">
-            ℹ️ <strong>Gestione Soggiorni Lunghi & RSA:</strong> Per legge, la permanenza massima dichiarabile per singola trasmissione è di <strong>30 giorni</strong>. Per gli ospiti continuativi, utilizzare la modalità <em>Rinnovo Periodico Mensile</em> per generare la dichiarazione a scaglioni di 30 giorni.
+        <div class="allogg-info">
+            <b>ℹ️ Regole del portale Alloggiati Web (file precompilato)</b>
+            <ul>
+                <li>La <b>data di arrivo</b> nel file deve essere <b>oggi o ieri</b>: il portale rifiuta date più vecchie. Genera il file e caricalo sul portale lo stesso giorno.</li>
+                <li>I <b>giorni di permanenza</b> vanno da 1 a 30. Per gli ospiti che restano oltre 30 giorni la comunicazione si ripete: usa <i>Rinnovo periodico</i> con la data di oggi. La colonna «Ultimo file» indica quando l'hai fatto l'ultima volta.</li>
+                <li>Il file ha una riga di 168 caratteri per ospite. Prima di scaricarlo il gestionale lo ricontrolla campo per campo; puoi vederlo con «👁️ Anteprima».</li>
+            </ul>
         </div>
 
         <div class="form-box">
-            <h4 style="margin-top:0; color:#1e293b;">Parametri Flusso di Esportazione</h4>
+            <h4 style="margin:0 0 12px; color:#1e293b;">Parametri del file</h4>
             <div class="form-row">
                 <div class="form-group">
-                    <label>Tipo Dichiarazione *</label>
+                    <label>Tipo di comunicazione *</label>
                     <select id="allogg_modalita" onchange="cambiaModalitaAlloggiati()">
-                        <option value="RINNOVO">🔄 Rinnovo Periodico Mensile (Ospiti Residenti)</option>
-                        <option value="INGRESSO">📥 Nuovi Ingressi (Usa Data Ingresso)</option>
+                        <option value="RINNOVO">🔄 Rinnovo periodico (ospiti presenti)</option>
+                        <option value="INGRESSO">📥 Nuovi ingressi (entrati oggi o ieri)</option>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>Data Inizio Periodo Notifica *</label>
+                    <label>Data di arrivo nel file * <small>(oggi o ieri)</small></label>
                     <input type="date" id="allogg_data_riferimento" onchange="applicaDataATutti()">
                 </div>
-                <div class="form-group" style="flex:0.6;">
-                    <label>Giorni Permanenza (1 - 30) *</label>
-                    <input type="number" id="allogg_giorni_globali" min="1" max="30" value="30" style="font-weight:bold; text-align:center;">
-                </div>
-                <div class="form-group" style="flex:0.6; justify-content: flex-end;">
-                    <button class="btn btn-dark" style="height: 40px;" onclick="applicaGiorniATutti()">Applica a Tutti</button>
+                <div class="form-group">
+                    <label>Giorni di permanenza (1-30) *</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="number" id="allogg_giorni_globali" min="1" max="30" value="30" style="text-align:center; font-weight:bold; flex:1;">
+                        <button type="button" class="btn btn-dark btn-sm" onclick="applicaGiorniATutti()">Applica a tutti</button>
+                    </div>
                 </div>
             </div>
-
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:15px; flex-wrap:wrap; gap:10px; border-top:1px dashed #cbd5e1; padding-top:12px;">
-                <div>
-                    <button class="btn btn-outline btn-sm" onclick="selezionaTutti(true)">Seleziona Tutti</button>
-                    <button class="btn btn-outline btn-sm" onclick="selezionaTutti(false)">Deseleziona Tutti</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px; border-top:1px dashed #cbd5e1; padding-top:12px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="selezionaTutti(true)">Seleziona tutti</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="selezionaTutti(false)">Deseleziona tutti</button>
+                    <span id="allogg_riepilogo" style="font-size:12.5px; color:#475569; align-self:center;"></span>
                 </div>
-                <button class="btn btn-success" style="font-size: 14px; padding: 10px 20px;" onclick="esportaAlloggiati()">📥 Genera File .TXT a Norma (168 Caratteri)</button>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline" onclick="anteprimaAlloggiati()">👁️ Anteprima</button>
+                    <button type="button" class="btn btn-success" style="font-size:14px; padding:10px 20px;" onclick="esportaAlloggiati()">📥 Genera file .TXT per la Questura</button>
+                </div>
             </div>
         </div>
+
+        <div id="allogg_anteprima" style="display:none;"></div>
 
         <div style="overflow-x:auto;">
             <table>
                 <thead>
                     <tr>
-                        <th style="width: 40px; text-align: center;">Sel.</th>
-                        <th>Ospite / Sesso</th>
-                        <th>Data Inizio Notifica</th>
-                        <th style="width: 100px; text-align: center;">Giorni (1-30)</th>
-                        <th>Nascita / Cod. ISTAT</th>
-                        <th>Documento Identità</th>
-                        <th>Stato Dati Alloggiati</th>
+                        <th style="width:40px; text-align:center;">Sel.</th>
+                        <th>Ospite</th>
+                        <th style="width:150px;">Data arrivo</th>
+                        <th style="width:80px; text-align:center;">Giorni</th>
+                        <th>Nascita</th>
+                        <th>Cittadinanza</th>
+                        <th>Documento</th>
+                        <th style="width:110px;">Ultimo file</th>
+                        <th>Controllo</th>
                     </tr>
                 </thead>
-                <tbody id="tabella-alloggiati"></tbody>
+                <tbody id="tabella-alloggiati"><tr><td colspan="9" style="text-align:center; padding:20px; color:#64748b;">Caricamento…</td></tr></tbody>
             </table>
         </div>
     </div>
+
+    <style>
+        .allogg-info { background:#eff6ff; border:1px solid #bfdbfe; border-left:4px solid #1d4ed8; border-radius:8px; padding:12px 16px; margin-bottom:18px; font-size:13px; color:#1e3a8a; line-height:1.5; }
+        .allogg-info ul { margin:6px 0 0; padding-left:20px; }
+        .allogg-err { color:#b91c1c; font-size:11.5px; font-weight:bold; }
+        .allogg-avv { color:#92400e; font-size:11.5px; }
+        .allogg-ok { color:#15803d; font-weight:bold; font-size:12px; }
+        .allogg-pre { background:#0f172a; color:#e2e8f0; font-family:'Courier New', Courier, monospace; font-size:11.5px; line-height:1.55; padding:12px; border-radius:8px; overflow-x:auto; white-space:pre; margin:0; }
+        .allogg-pre .reg { color:#64748b; }
+        .allogg-legenda { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:4px 14px; font-size:11.5px; color:#334155; margin:10px 0 0; }
+        tr.allogg-no td { background:#fff1f2; }
+        tr.allogg-scaduto td:nth-child(8) { color:#b91c1c; font-weight:bold; }
+    </style>
 
     <script>
         const firebaseConfig = {
@@ -107,213 +144,153 @@
         };
         firebase.initializeApp(firebaseConfig);
         const fbDb = firebase.database();
+        const AC = window.AlloggiatiCore;
+        const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
         let dbOspiti = [];
+        const scelte = {}; // id -> { data, giorni, sel } : le modifiche restano anche se i dati si aggiornano
 
-        // Data odierna nel fuso del browser (toISOString usa UTC e vicino a mezzanotte dà il giorno sbagliato)
-        function oggiLocale() {
-            const d = new Date();
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
-
-        const IT = "100000100";   // codice Stato "ITALIA" nella tabella Stati
-        // Tabella Documenti del portale Alloggiati Web
-        const CODICI_DOC = { "Carta d'Identità": "IDENT", "CIE": "IDELE", "Passaporto": "PASOR", "Patente": "PATEN" };
-
-        function esc(v) {
-            return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-        }
-
-        function getSessoOspite(o) {
-            if (!o) return null;
-            if (o.sesso === "1" || o.sesso === 1 || o.sesso === "M") return "1";
-            if (o.sesso === "2" || o.sesso === 2 || o.sesso === "F") return "2";
-            if (o.cf && typeof o.cf === 'string' && o.cf.length === 16) {
-                const g = parseInt(o.cf.substring(9, 11), 10);
-                if (!isNaN(g)) return g > 40 ? "2" : "1";
-            }
-            return null;
-        }
-
-        const statoNascita  = o => String(o.luogo_nascita?.stato_codice || IT).trim();
-        const nascitaEstero = o => statoNascita(o) !== IT;
-        const cittadinanza  = o => String(o.cittadinanza_codice || IT).trim();
-
-        /* --- AUTENTICAZIONE ANONIMA OBBLIGATORIA (REGOLE FIREBASE v8) --- */
-        // Accesso riservato al personale: senza il login della struttura si torna a index.html
-        firebase.auth().onAuthStateChanged(u => { if (!u || u.isAnonymous) window.location.replace('index.html'); });
+        AuthCore.proteggi();
         firebase.auth().onAuthStateChanged(user => {
-            if(user && !user.isAnonymous) {
+            if (user) {
                 fbDb.ref('gestionale_db/ospiti').on('value', snap => {
                     const data = snap.val() || {};
-                    dbOspiti = (Array.isArray(data) ? data : Object.values(data).filter(item => item !== null)).sort((a,b) => b.id - a.id);
+                    dbOspiti = (Array.isArray(data) ? data : Object.values(data)).filter(x => x && typeof x === 'object')
+                        .sort((a, b) => String(a.cognome || a.nome || '').localeCompare(String(b.cognome || b.nome || '')));
                     aggiornaTabella();
                 });
             }
         });
 
-        document.addEventListener("DOMContentLoaded", () => {
-            document.getElementById('allogg_data_riferimento').value = oggiLocale();
-            aggiornaDataGlobale();
+        document.addEventListener('DOMContentLoaded', () => {
+            const d = document.getElementById('allogg_data_riferimento');
+            d.value = AC.oggiIso(); d.max = AC.oggiIso(); d.min = AC.ieriIso();
         });
 
-        const modalita = () => document.getElementById('allogg_modalita').value;
+        const operatore = () => { try { return JSON.parse(localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op') || 'null'); } catch (e) { return null; } };
+        const presente = o => !o.fine_servizio && !o.data_dimissione && (!o.ingresso || o.ingresso <= AC.oggiIso());
+        const nuovoIngresso = o => o.ingresso === AC.oggiIso() || o.ingresso === AC.ieriIso();
+        function elencoVisibile() {
+            const mod = document.getElementById('allogg_modalita').value;
+            const pres = dbOspiti.filter(presente);
+            return mod === 'INGRESSO' ? pres.filter(nuovoIngresso) : pres;
+        }
+        function sceltaDi(o) {
+            const mod = document.getElementById('allogg_modalita').value;
+            if (!scelte[o.id]) scelte[o.id] = {
+                data: mod === 'INGRESSO' && o.ingresso ? o.ingresso : (document.getElementById('allogg_data_riferimento').value || AC.oggiIso()),
+                giorni: parseInt(document.getElementById('allogg_giorni_globali').value, 10) || 30, sel: null
+            };
+            return scelte[o.id];
+        }
+        const controlla = o => { const s = sceltaDi(o); return AC.prepara(o, { dataArrivo: s.data, giorni: s.giorni }); };
 
-        // In modalità INGRESSO ogni ospite usa la propria data di ingresso: la data globale non serve
-        function aggiornaDataGlobale() {
-            const el = document.getElementById('allogg_data_riferimento');
-            el.disabled = modalita() === "INGRESSO";
-            el.title = el.disabled ? "In modalità Nuovi Ingressi si usa la data di ingresso di ciascun ospite" : "";
-        }
-        function cambiaModalitaAlloggiati() {
-            aggiornaDataGlobale();
-            aggiornaTabella({ resetDate: true });
-        }
-        function applicaDataATutti() {
-            if (modalita() === "INGRESSO") return; // non sovrascrive le date di ingresso individuali
-            const d = document.getElementById('allogg_data_riferimento').value;
-            if(d) document.querySelectorAll('.allogg-row-data').forEach(i => i.value = d);
-        }
+        function cambiaModalitaAlloggiati() { Object.keys(scelte).forEach(k => delete scelte[k]); aggiornaTabella(); }
+        function applicaDataATutti() { const d = document.getElementById('allogg_data_riferimento').value; Object.values(scelte).forEach(s => s.data = d); aggiornaTabella(); }
         function applicaGiorniATutti() {
-            const g = Math.min(30, Math.max(1, parseInt(document.getElementById('allogg_giorni_globali').value) || 30));
+            const g = Math.min(30, Math.max(1, parseInt(document.getElementById('allogg_giorni_globali').value, 10) || 30));
             document.getElementById('allogg_giorni_globali').value = g;
-            document.querySelectorAll('.allogg-row-giorni').forEach(i => i.value = g);
+            Object.values(scelte).forEach(s => s.giorni = g); aggiornaTabella();
         }
-        function selezionaTutti(st) { document.querySelectorAll('.allogg-chk:not(:disabled)').forEach(c => c.checked = st); }
-
-        function validaDati(o) {
-            const e = [];
-            const cod9 = v => /^\d{9}$/.test(String(v || '').trim());
-            if (!o.cognome && !o.nome) e.push("Manca Nominativo");
-            if (!getSessoOspite(o)) e.push("Manca Sesso");
-            if (!o.dob) e.push("Manca Data Nascita");
-            if (nascitaEstero(o)) {
-                if (!cod9(statoNascita(o))) e.push("Codice Stato Nascita non valido");
-            } else {
-                if (!o.luogo_nascita || !o.luogo_nascita.codice_alloggiati) e.push("Manca Codice ISTAT Nascita");
-                else if (!cod9(o.luogo_nascita.codice_alloggiati)) e.push("Cod. ISTAT Nascita non a 9 cifre");
-                if (!o.luogo_nascita || !o.luogo_nascita.prov) e.push("Manca Prov. Nascita");
-            }
-            if (!cod9(cittadinanza(o))) e.push("Codice Cittadinanza non valido");
-            if (!o.documento || !o.documento.tipo) e.push("Manca Tipo Doc");
-            else if (!CODICI_DOC[o.documento.tipo]) e.push("Tipo Doc non codificato");
-            if (!o.documento || !o.documento.numero) e.push("Manca Num Doc");
-            if (!o.documento || !o.documento.codice_alloggiati_rilascio) e.push("Manca ISTAT Rilascio Doc");
-            else if (!cod9(o.documento.codice_alloggiati_rilascio)) e.push("Cod. ISTAT Rilascio non a 9 cifre");
-            return e;
+        function selezionaTutti(st) { elencoVisibile().forEach(o => { const s = sceltaDi(o); s.sel = st; }); aggiornaTabella(); }
+        function cambiaRiga(id, campo, val) {
+            const s = scelte[id]; if (!s) return;
+            if (campo === 'giorni') s.giorni = Math.min(30, Math.max(1, parseInt(val, 10) || 1)); else if (campo === 'sel') s.sel = val; else s[campo] = val;
+            aggiornaTabella();
         }
 
-        // Salva selezione, date e giorni digitati, così un aggiornamento da Firebase non li cancella
-        function leggiStatoTabella() {
-            const m = {};
-            const riga = id => (m[id] = m[id] || {});
-            document.querySelectorAll('.allogg-chk').forEach(c => { riga(c.dataset.id).checked = c.checked; });
-            document.querySelectorAll('.allogg-row-data').forEach(i => { riga(i.dataset.id).data = i.value; });
-            document.querySelectorAll('.allogg-row-giorni').forEach(i => { riga(i.dataset.id).giorni = i.value; });
-            return m;
+        function ultimoFile(o) {
+            const u = o.alloggiati_ultimo_file; if (!u || !u.data) return { html: '<span style="color:#94a3b8;">—</span>', giorni: null };
+            const gg = Math.round((new Date(AC.oggiIso() + 'T12:00:00') - new Date(u.data + 'T12:00:00')) / 86400000);
+            return { html: `${AC.gma(u.data)}<br><small>${gg === 0 ? 'oggi' : gg + ' gg fa'}${u.giorni ? ' · ' + u.giorni + ' gg' : ''}</small>`, giorni: gg, scaduto: u.giorni ? gg >= u.giorni : gg >= 30 };
         }
 
-        function aggiornaTabella(opts = {}) {
+        function aggiornaTabella() {
             const tbody = document.getElementById('tabella-alloggiati');
-            const salvato = leggiStatoTabella();
-            const presenti = dbOspiti.filter(o => !o.fine_servizio);
-            if(presenti.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px;">Nessun ospite presente.</td></tr>';
-                return;
+            const lista = elencoVisibile();
+            const mod = document.getElementById('allogg_modalita').value;
+            if (!lista.length) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:20px; color:#64748b;">${mod === 'INGRESSO' ? 'Nessun ospite entrato oggi o ieri.' : 'Nessun ospite presente in struttura.'}</td></tr>`;
+                document.getElementById('allogg_riepilogo').textContent = ''; return;
             }
+            let pronti = 0, sel = 0;
+            tbody.innerHTML = lista.map(o => {
+                const s = sceltaDi(o), r = controlla(o), ok = !r.errori.length;
+                if (s.sel === null) s.sel = ok;
+                if (!ok) s.sel = false;
+                if (ok) pronti++; if (s.sel) sel++;
+                const d = r.dati, ln = o.luogo_nascita || {}, doc = o.documento || {};
+                const L = c => (window.LuoghiAlloggiati && c) ? LuoghiAlloggiati.perCodice(c) : null;
+                const nomeCitt = d.citt ? ((L(d.citt) || {}).name || d.citt) : '—';
+                const uf = ultimoFile(o);
+                const idq = JSON.stringify(String(o.id)).replace(/"/g, '&quot;');
+                return `<tr class="${ok ? '' : 'allogg-no'} ${uf.scaduto ? 'allogg-scaduto' : ''}">
+                    <td style="text-align:center;"><input type="checkbox" ${s.sel ? 'checked' : ''} ${ok ? '' : 'disabled'} onchange="cambiaRiga(${idq},'sel',this.checked)" style="transform:scale(1.25);"></td>
+                    <td><strong>${esc(d.cognome || '—')} ${esc(d.nome || '')}</strong><br><small style="color:#64748b;">Sesso: ${d.sesso === '2' ? 'F' : d.sesso === '1' ? 'M' : '—'} · Nato/a il ${o.dob ? AC.gma(o.dob) : '—'}${o.ingresso ? ' · ingresso ' + AC.gma(o.ingresso) : ''}</small></td>
+                    <td><input type="date" value="${esc(s.data)}" min="${AC.ieriIso()}" max="${AC.oggiIso()}" onchange="cambiaRiga(${idq},'data',this.value)"></td>
+                    <td style="text-align:center;"><input type="number" min="1" max="30" value="${esc(s.giorni)}" style="width:60px; text-align:center;" onchange="cambiaRiga(${idq},'giorni',this.value)"></td>
+                    <td>${esc(ln.comune || '—')}${ln.prov ? ' (' + esc(ln.prov) + ')' : ''}<br><code style="font-size:11px;">${esc(ln.codice_alloggiati || 'manca')}</code></td>
+                    <td>${esc(nomeCitt)}${o.cittadinanza_alloggiati ? '' : (d.citt ? ' <small style="color:#92400e;">(presunta)</small>' : '')}</td>
+                    <td><strong>${esc(d.tipoDoc || doc.tipo || '—')}</strong> ${esc(d.numDoc || doc.numero || '')}<br><small style="color:#64748b;">rilascio: ${esc(doc.comune || '—')} <code>${esc(doc.codice_alloggiati_rilascio || '')}</code></small></td>
+                    <td style="font-size:12px;">${uf.html}</td>
+                    <td>${ok ? '<span class="allogg-ok">✅ Pronto</span>' : r.errori.map(e => `<div class="allogg-err">⛔ ${esc(e)}</div>`).join('')}${r.avvisi.map(a => `<div class="allogg-avv">⚠️ ${esc(a)}</div>`).join('')}</td>
+                </tr>`;
+            }).join('');
+            const nonPronti = lista.length - pronti;
+            document.getElementById('allogg_riepilogo').innerHTML = `<b>${sel}</b> selezionati · ${pronti} pronti${nonPronti ? ` · <span style="color:#b91c1c;">${nonPronti} da completare in Anagrafica</span>` : ''}`;
+        }
 
-            const mod = modalita();
-            const dataRif = document.getElementById('allogg_data_riferimento').value || oggiLocale();
-            const gDef = document.getElementById('allogg_giorni_globali').value || "30";
+        function costruisci() {
+            const righe = [], usati = [];
+            for (const o of elencoVisibile()) {
+                const s = sceltaDi(o); if (!s.sel) continue;
+                const r = controlla(o);
+                if (r.errori.length) throw new Error(`${r.dati.cognome} ${r.dati.nome}: ${r.errori.join('; ')}`);
+                righe.push(r.riga); usati.push({ o, s, r });
+            }
+            if (!righe.length) throw new Error('Seleziona almeno un ospite pronto (✅).');
+            const testo = AC.file(righe);
+            const problemi = AC.verificaFile(testo);
+            if (problemi.length) throw new Error('Il controllo finale del file ha trovato problemi:\n' + problemi.join('\n'));
+            return { testo, righe, usati };
+        }
 
-            const righe = presenti.map(o => {
-                const sesso = getSessoOspite(o);
-                const errori = validaDati(o);
-                const isValido = errori.length === 0;
-                const st = salvato[String(o.id)];
-                const dDefault = mod === "INGRESSO" ? (o.ingresso || dataRif) : dataRif;
-                const dRiga = (!opts.resetDate && st && st.data) ? st.data : dDefault;
-                const gRiga = (st && st.giorni) ? st.giorni : gDef;
-                const spuntato = isValido && (st && st.checked !== undefined ? st.checked : true);
-                const cognome = o.cognome || (o.nome ? o.nome.split(' ')[0] : '-');
-                const nome = o.nome_puro || (o.nome ? o.nome.split(' ').slice(1).join(' ') : '-');
-                const estero = nascitaEstero(o);
-                const luogoNascita = estero
-                    ? `Estero - Stato <code>${esc(statoNascita(o))}</code>`
-                    : `${o.luogo_nascita ? esc(o.luogo_nascita.comune) + ' (' + esc(o.luogo_nascita.prov) + ')' : '-'}<br><code>${esc(o.luogo_nascita?.codice_alloggiati || 'Mancante')}</code>`;
-                const cittTxt = o.cittadinanza_codice ? esc(cittadinanza(o)) : 'Italia (predefinita)';
-
-                return `
-                    <tr style="${!isValido ? 'background:#fff1f2;' : ''}">
-                        <td style="text-align:center;"><input type="checkbox" class="allogg-chk" data-id="${esc(o.id)}" ${spuntato ? 'checked' : ''} ${isValido ? '' : 'disabled'}></td>
-                        <td><strong>${esc(cognome)} ${esc(nome)}</strong><br><small style="color:#64748b;">Sesso: ${sesso === "2" ? "F (2)" : sesso === "1" ? "M (1)" : "mancante"} | CF: ${esc(o.cf || 'mancante')}</small></td>
-                        <td><input type="date" class="allogg-row-data" data-id="${esc(o.id)}" id="allogg_data_${esc(o.id)}" value="${esc(dRiga)}"></td>
-                        <td style="text-align:center;"><input type="number" class="allogg-row-giorni" data-id="${esc(o.id)}" id="allogg_giorni_${esc(o.id)}" min="1" max="30" value="${esc(gRiga)}" style="width:60px; text-align:center;"></td>
-                        <td>${luogoNascita}<br><small>Cittadinanza: ${cittTxt}</small></td>
-                        <td><strong>${esc(o.documento?.tipo || '-')}</strong> n. ${esc(o.documento?.numero || '-')}<br><small>ISTAT Rilascio: ${esc(o.documento?.codice_alloggiati_rilascio || '-')}</small></td>
-                        <td>${isValido ? '<span style="color:#16a34a; font-weight:bold;">✅ Completo</span>' : `<span style="color:#dc2626; font-size:11px; font-weight:bold;">⛔ ${esc(errori.join(', '))}</span>`}</td>
-                    </tr>`;
-            });
-            tbody.innerHTML = righe.join('');
+        function anteprimaAlloggiati() {
+            const box = document.getElementById('allogg_anteprima');
+            let F; try { F = costruisci(); } catch (e) { box.style.display = 'none'; return alert('⛔ ' + e.message); }
+            const regolo = '0        1         2         3         4         5         6         7         8         9         10        11        12        13        14        15        16    \n'
+                + '1234567890'.repeat(17).slice(0, 168);
+            box.innerHTML = `<div class="form-box" style="border-left:4px solid #15803d;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <h4 style="margin:0; color:#15803d;">👁️ Anteprima del file — ${F.righe.length} righe da 168 caratteri, controllo finale superato ✅</h4>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('allogg_anteprima').style.display='none'">Chiudi</button>
+                </div>
+                <pre class="allogg-pre" style="margin-top:10px;"><span class="reg">${regolo}</span>\n${F.righe.map(esc).join('\n')}</pre>
+                <div class="allogg-legenda">
+                    <span>1-2 tipo alloggiato (16)</span><span>3-12 data arrivo</span><span>13-14 giorni</span><span>15-64 cognome</span><span>65-94 nome</span><span>95 sesso</span>
+                    <span>96-105 data nascita</span><span>106-114 comune nascita</span><span>115-116 provincia</span><span>117-125 stato nascita</span><span>126-134 cittadinanza</span>
+                    <span>135-139 tipo documento</span><span>140-159 numero documento</span><span>160-168 luogo rilascio</span>
+                </div></div>`;
+            box.style.display = 'block'; box.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         function esportaAlloggiati() {
-            const selezionati = [];
-            document.querySelectorAll('.allogg-chk:checked').forEach(c => selezionati.push(c.dataset.id));
-            if(selezionati.length === 0) return alert("Seleziona almeno un ospite valido!");
-
-            // Il tracciato è a byte fissi: si scrive solo ASCII (le lettere accentate perdono l'accento)
-            const ascii = str => String(str ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7E]/g, ' ');
-            const padR = (str, len) => ascii(str).toUpperCase().substring(0, len).padEnd(len, ' ');
-            const padL = (str, len) => String(str ?? '').padStart(len, '0').substring(0, len);
-            const convD = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : ''; };
-
-            const righe = [];
-            for(let id of selezionati) {
-                const o = dbOspiti.find(x => String(x.id) === String(id));
-                if(!o) continue;
-
-                const cognome = o.cognome || (o.nome ? o.nome.split(' ')[0] : '');
-                const nome = o.nome_puro || (o.nome ? o.nome.split(' ').slice(1).join(' ') : '');
-
-                const dArrivo = document.getElementById(`allogg_data_${o.id}`)?.value;
-                if(!/^\d{4}-\d{2}-\d{2}$/.test(dArrivo || '')) return alert(`Data di arrivo mancante o non valida per ${cognome} ${nome}.`);
-                const gg = Math.min(30, Math.max(1, parseInt(document.getElementById(`allogg_giorni_${o.id}`)?.value) || 30));
-                const sesso = getSessoOspite(o) || "1";
-                const estero = nascitaEstero(o);
-
-                let riga = "";
-                riga += "16";                                              // Ospite singolo
-                riga += convD(dArrivo);
-                riga += padL(gg, 2);
-                riga += padR(cognome, 50);
-                riga += padR(nome, 30);
-                riga += sesso;
-                riga += convD(o.dob);
-                riga += padR(estero ? '' : o.luogo_nascita.codice_alloggiati, 9);   // comune: vuoto se nato all'estero
-                riga += padR(estero ? '' : o.luogo_nascita.prov, 2);                 // provincia: vuota se nato all'estero
-                riga += padR(statoNascita(o), 9);
-                riga += padR(cittadinanza(o), 9);
-                riga += padR(CODICI_DOC[o.documento.tipo], 5);
-                riga += padR(o.documento.numero, 20);
-                riga += padR(o.documento.codice_alloggiati_rilascio, 9);
-
-                if(riga.length !== 168) return alert(`Errore lunghezza tracciato per ${cognome} ${nome} (${riga.length} car.). Controlla le date e i campi dell'ospite.`);
-                righe.push(riga);
-            }
-            if(righe.length === 0) return;
-
-            const blob = new Blob([righe.join("\r\n") + "\r\n"], { type: "text/plain;charset=us-ascii" });
-            const nomeF = `Alloggiati_${oggiLocale().replace(/-/g, '')}.txt`;
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = nomeF;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(a.href);
-            alert(`✅ File '${nomeF}' generato con ${righe.length} record.`);
+            let F; try { F = costruisci(); } catch (e) { return alert('⛔ ' + e.message); }
+            const nomeF = `Alloggiati_${AC.oggiIso().replace(/-/g, '')}.txt`;
+            const blob = new Blob([F.testo], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = nomeF;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            // annota nella scheda di ogni ospite quando è stato generato il file (serve per sapere quando rinnovare)
+            const op = operatore(), chi = op ? `${op.nome} ${op.cognome || ''}`.trim() : null, ora = new Date().toISOString();
+            F.usati.forEach(({ o, s }) => fbDb.ref(`gestionale_db/ospiti/${o.id}/alloggiati_ultimo_file`).set({ data: s.data, giorni: s.giorni, generato_il: ora, da: chi }).catch(() => {}));
+            const logId = Date.now();
+            fbDb.ref(`gestionale_db/audit_logs/${logId}`).set({ id: logId, timestamp: ora, operatore_id: op ? op.id : null, operatore_nome: chi || 'Operatore', ospite_id: '-', ospite_nome: F.usati.length + ' ospiti', tipo_operazione: 'ESPORTAZIONE', modulo: 'ALLOGGIATI WEB', dettaglio: `File ${nomeF} con ${F.righe.length} schedine: ` + F.usati.map(u => u.r.dati.cognome + ' ' + u.r.dati.nome).join(', ') }).catch(() => {});
+            alert(`✅ File «${nomeF}» scaricato: ${F.righe.length} schedine, controllo finale superato.\n\nCaricalo subito sul portale Alloggiati Web (File → Seleziona → Elabora → Prosegui): il portale accetta solo date di arrivo di oggi o di ieri.`);
         }
     </script>
+
+<script src="colore_ospiti.js"></script>
 </body>
 </html>

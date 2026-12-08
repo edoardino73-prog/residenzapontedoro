@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configura il telefono della timbratrice - Residenza Ponte D'Oro</title>
+    <script src="lib/qrcodejs-1.0.0.min.js"></script>
+    <style>
+        body { font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; background: #f8fafc; color: #1e293b; }
+        .pagina { max-width: 980px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 1fr 440px; gap: 24px; align-items: start; }
+        @media (max-width: 900px) { .pagina { grid-template-columns: 1fr; } }
+        h1 { font-size: 24px; margin: 0 0 6px; grid-column: 1 / -1; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px 20px; }
+        ol { padding-left: 22px; line-height: 1.6; margin: 0; } li { margin-bottom: 8px; }
+        #qr { display: flex; justify-content: center; padding: 14px; background: #fff; }
+        .nota { font-size: 13px; color: #64748b; margin-top: 10px; line-height: 1.5; }
+        .avv { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 12px; }
+        code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+<div class="pagina">
+    <h1>📱 Configura il telefono della timbratrice (Samsung S7)</h1>
+    <div class="card">
+        <ol>
+            <li>Sullo S7: <b>Impostazioni → Gestione generale → Ripristina → Ripristino dati di fabbrica</b> (si cancella tutto).</li>
+            <li>Quando si riaccende e compare la prima schermata («Benvenuto»), <b>tocca 6 volte</b> lo stesso punto vuoto dello schermo.</li>
+            <li>Il telefono chiede il <b>wifi</b>: collegati a quello della struttura. Se te lo chiede, lascia che scarichi il lettore di codici QR.</li>
+            <li>Inquadra il <b>codice QR</b> qui a fianco.</li>
+            <li>Conferma: il telefono scarica e installa da solo l'app «Timbratrice» e la imposta in blocco completo. Non aggiungere account Google o Samsung.</li>
+            <li>Si apre la timbratrice: crea il <b>PIN di emergenza</b> (almeno 6 cifre) e conservalo.</li>
+            <li>Nel gestionale: <b>Timbrature → Dispositivi → Autorizza</b> il codice che compare sul telefono.</li>
+            <li>Attiva l'NFC: angolo in alto a sinistra premuto 5 secondi → PIN → «Impostazioni del telefono» → Connessioni → NFC. Torna all'app: si riblocca da sola.</li>
+        </ol>
+        <div class="avv">Se toccando 6 volte non succede nulla, il telefono non accetta questo metodo: usa le istruzioni con il PC e il cavo USB (file ISTRUZIONI.md).</div>
+        <div class="nota">Uscita dalla timbratrice: angolo in alto a sinistra tenuto premuto 5 secondi, poi PIN dell'Amministrazione o PIN di emergenza.</div>
+    </div>
+    <div class="card">
+        <div id="qr"></div>
+        <div class="nota" style="text-align:center">App: <a id="lnk" href="app/timbratrice.apk">app/timbratrice.apk</a></div>
+    </div>
+</div>
+<script>
+    const base = /localhost|127\.0/.test(location.host) ? 'https://desktoppontedoro.pages.dev/' : location.origin + location.pathname.replace(/[^/]*$/, '');
+    const dati = {
+        "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "it.pontedoro.timbratrice/it.pontedoro.timbratrice.AdminReceiver",
+        "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": base + "app/timbratrice.apk",
+        "android.app.extra.PROVISIONING_DEVICE_ADMIN_SIGNATURE_CHECKSUM": "jdJVnjiLgpeIXavYV3LTpj7I1n5CPCl6eYLq64MYjG0",
+        "android.app.extra.PROVISIONING_SKIP_ENCRYPTION": true,
+        "android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED": true,
+        "android.app.extra.PROVISIONING_LOCALE": "it_IT",
+        "android.app.extra.PROVISIONING_TIME_ZONE": "Europe/Rome"
+    };
+    new QRCode(document.getElementById('qr'), { text: JSON.stringify(dati), width: 400, height: 400, correctLevel: QRCode.CorrectLevel.M });
+</script>
+</body>
+</html>

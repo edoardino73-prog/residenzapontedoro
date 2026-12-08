@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timbrature - Residenza Ponte D'Oro</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+    <script src="lib/qrcodejs-1.0.0.min.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="desktop_embed.js"></script>
+    <script src="timbrature_core.js"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; margin: 0; background: #f8fafc; color: #1e293b; }
+        .pagina { max-width: 1300px; margin: 0 auto; padding: 16px; }
+        h2 { margin: 0; color: #0f172a; }
+        .testata { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+        .tabs button { border: 1px solid #cbd5e1; background: #fff; padding: 9px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .tabs button.on { background: #0f172a; color: #fff; border-color: #0f172a; }
+        .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+        .bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+        label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 4px; }
+        input, select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-family: inherit; }
+        .btn { border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .btn-sm { padding: 5px 10px; font-size: 12.5px; }
+        .b-scuro { background: #0f172a; color: #fff; } .b-ok { background: #15803d; color: #fff; } .b-no { background: #fee2e2; color: #991b1b; } .b-chiaro { background: #fff; border: 1px solid #cbd5e1; color: #1e293b; }
+        table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        th, td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; text-align: left; vertical-align: middle; }
+        th { background: #f1f5f9; font-size: 11.5px; text-transform: uppercase; color: #475569; }
+        td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+        .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+        .p-e { background: #dcfce7; color: #166534; } .p-u { background: #fee2e2; color: #991b1b; } .p-avv { background: #fef3c7; color: #92400e; } .p-x { background: #f1f5f9; color: #475569; } .p-b { background: #e0f2fe; color: #075985; }
+        tr.annullata td { color: #94a3b8; text-decoration: line-through; }
+        .hint { font-size: 12.5px; color: #64748b; margin-top: 6px; }
+        .nascosto { display: none; }
+        #negato { display: none; }
+        #modale { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+        #modale .box { background: #fff; border-radius: 12px; padding: 18px; width: 94%; max-width: 460px; }
+        #modale .box > div { margin-top: 10px; } #modale input, #modale select { width: 100%; }
+        #printArea { display: none; }
+        @media print {
+            @page { size: A4 portrait; margin: 10mm; }
+            body > *:not(#printArea) { display: none !important; }
+            #printArea { display: block !important; font-family: Arial, sans-serif; color: #000; }
+            #printArea table { font-size: 9pt; border-collapse: collapse; width: 100%; }
+            #printArea th, #printArea td { border: 1px solid #000; padding: 3px 5px; text-transform: none; color: #000; background: none; }
+            #printArea .foglio { page-break-after: always; } #printArea .foglio:last-child { page-break-after: auto; }
+            #printArea h1 { font-size: 13pt; margin: 0 0 2px; } #printArea .sub { font-size: 9pt; margin-bottom: 6px; }
+        }
+    </style>
+</head>
+<body>
+<div class="pagina">
+    <div class="testata">
+        <div><h2>⏱️ Timbrature dei dipendenti</h2><div class="hint" style="margin:2px 0 0">La timbratrice è il telefono all'ingresso: <b id="linkTimb"></b></div></div>
+        <a href="index.html" class="btn b-scuro" style="text-decoration:none;">🏛️ Torna al Gestionale</a>
+    </div>
+    <div class="card" id="negato">⛔ Questa pagina è riservata all'Amministrazione.</div>
+    <div id="contenuto" class="nascosto">
+        <div class="tabs" id="tabs">
+            <button data-t="registro" class="on">📋 Registro</button>
+            <button data-t="mese">📆 Riepilogo del mese</button>
+            <button data-t="badge">🪪 Dipendenti e badge</button>
+            <button data-t="tess">🖨️ Tesserini di riconoscimento</button>
+            <button data-t="disp">📱 Dispositivi</button>
+        </div>
+
+        <div id="t-registro">
+            <div class="card">
+                <div class="bar">
+                    <div><label>Dal</label><input type="date" id="rDal"></div>
+                    <div><label>Al</label><input type="date" id="rAl"></div>
+                    <div><label>Dipendente</label><select id="rOp"></select></div>
+                    <label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:0 0 8px;"><input type="checkbox" id="rAnn"> mostra annullate</label>
+                    <span style="flex:1"></span>
+                    <button class="btn b-ok" id="bManuale">➕ Timbratura manuale</button>
+                </div>
+                <div class="hint">L'ora è quella del server. Se il telefono era senza rete, vale l'ora del telefono e la timbratura è segnata «inviata dopo». Le correzioni restano visibili: niente si cancella.</div>
+            </div>
+            <div class="card" style="overflow-x:auto;"><table id="tabReg"></table></div>
+        </div>
+
+        <div id="t-mese" class="nascosto">
+            <div class="card bar">
+                <div><label>Mese</label><input type="month" id="mMese"></div>
+                <span style="flex:1"></span>
+                <button class="btn b-chiaro" id="bCsv">⬇️ Esporta CSV</button>
+                <button class="btn b-chiaro" id="bStampaMese">🖨️ Stampa cartellini</button>
+            </div>
+            <div class="card" style="overflow-x:auto;"><table id="tabMese"></table>
+                <div class="hint">Ore = somma delle coppie entrata-uscita chiuse. Il turno appartiene al giorno dell'entrata (le notti finiscono il giorno dopo). Il confronto con i turni pianificati è nella pagina Turni, scheda «Presenze».</div>
+            </div>
+            <div class="card nascosto" id="dettMese" style="overflow-x:auto;"></div>
+        </div>
+
+        <div id="t-badge" class="nascosto">
+            <div class="card">
+                <div class="hint" style="margin:0 0 10px">Il badge si registra comodamente dalla timbratrice (⚙️ in basso a destra, con il PIN dell'Amministrazione) oppure scrivendo qui il codice che la timbratrice mostra per un badge sconosciuto. Per timbrare con il PIN serve l'accesso personale al gestionale.</div>
+                <div style="overflow-x:auto;"><table id="tabBadge"></table></div>
+                <div class="bar" style="margin-top:10px;"><button class="btn b-scuro" id="bSync">🔄 Aggiorna nomi ed email dalla scheda operatori</button></div>
+            </div>
+        </div>
+
+        <div id="t-tess" class="nascosto">
+            <div class="card">
+                <h3 style="margin:0 0 4px">Datore di lavoro (impresa appaltatrice)</h3>
+                <div class="hint" style="margin:0 0 10px">Compare su ogni tesserino. Controlla i dati con la visura camerale della ditta: la Partita IVA non l'ho trovata con certezza in rete e va inserita a mano.</div>
+                <div class="bar">
+                    <div style="flex:1;min-width:200px"><label>Ragione sociale *</label><input id="dlRag" style="width:100%"></div>
+                    <div style="flex:2;min-width:260px"><label>Sede legale *</label><input id="dlSede" style="width:100%"></div>
+                    <div style="min-width:170px"><label>C.F. / Partita IVA</label><input id="dlPiva" style="width:100%"></div>
+                </div>
+                <div class="bar" style="margin-top:8px">
+                    <div style="flex:1;min-width:200px"><label>Legale rappresentante / Amministratore</label><input id="dlAmm" style="width:100%"></div>
+                    <div style="flex:1;min-width:220px"><label>Luogo di lavoro / Committente</label><input id="dlComm" style="width:100%"></div>
+                    <div style="flex:1;min-width:200px"><label>Autorizzazione al subappalto (se c'è)</label><input id="dlSub" style="width:100%" placeholder="lascia vuoto se non è un subappalto"></div>
+                    <button class="btn b-ok" id="bDatore">💾 Salva</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="bar" style="justify-content:space-between">
+                    <div class="hint" style="margin:0">Per ogni dipendente servono <b>foto</b>, <b>data di nascita</b> e <b>data di assunzione</b> (art. 18 c.1 lett. u e art. 26 c.8 D.Lgs. 81/2008, art. 5 L. 136/2010). Formato carta di credito 85,6 × 54 mm, 10 per foglio A4.</div>
+                    <button class="btn b-scuro" id="bStampaTess">🖨️ Stampa i tesserini selezionati</button>
+                </div>
+                <div style="overflow-x:auto;margin-top:10px"><table id="tabTess"></table></div>
+            </div>
+        </div>
+
+        <div id="t-disp" class="nascosto">
+            <div class="card">
+                <div class="hint" style="margin:0 0 10px">Apri <b id="linkTimb2"></b> sul telefono dell'ingresso con Chrome: comparirà un codice. Autorizzalo qui. Puoi revocare un telefono in ogni momento (per esempio se viene perso).</div>
+                <div style="overflow-x:auto;"><table id="tabDisp"></table></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="modale"><div class="box" id="modBox"></div></div>
+<div id="printArea"></div>
+
+<script>
+firebase.initializeApp({
+    apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+    authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+    databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "residenza-ponte-d-oro",
+    storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+    messagingSenderId: "646708586773",
+    appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+});
+AuthCore.proteggi();
+(function () {
+    'use strict';
+    const TC = window.TimbratureCore, db = firebase.database();
+    const $ = id => document.getElementById(id);
+    const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const p2 = n => String(n).padStart(2, '0');
+    const oggi = () => TC.isoGiorno(Date.now());
+    const fD = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; };
+    const op = () => { try { return JSON.parse(localStorage.getItem('ponte_doro_logged_op') || 'null') || {}; } catch (e) { return {}; } };
+    const nomeOp = o => ((o.nome || '') + ' ' + (o.cognome || '')).trim();
+    const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'timbratrice.html';
+    $('linkTimb').textContent = url; $('linkTimb2').textContent = url;
+    let T = [], anag = {}, disp = {}, operatori = [], utenti = {}, tab = 'registro', tess = {};
+
+    function audit(tipo, det) {
+        const o = op(), id = Date.now() + Math.floor(Math.random() * 1000);
+        db.ref('gestionale_db/audit_logs/' + id).set({ id, timestamp: new Date().toISOString(), operatore_id: o.id || '-', operatore_nome: nomeOp(o) + ' [' + (o.incarico || '-') + ']', ospite_id: '-', ospite_nome: '-', tipo_operazione: tipo, modulo: 'TIMBRATURE', dettaglio: String(det).slice(0, 900) }).catch(() => { });
+    }
+
+    $('rDal').value = oggi(); $('rAl').value = oggi(); $('mMese').value = oggi().slice(0, 7);
+    $('tabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; tab = b.dataset.t; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); ['registro', 'mese', 'badge', 'tess', 'disp'].forEach(k => $('t-' + k).classList.toggle('nascosto', k !== tab)); disegna(); };
+    ['rDal', 'rAl', 'rOp', 'rAnn', 'mMese'].forEach(id => $(id).addEventListener('change', () => { ascoltaTimbrature(); disegna(); }));
+    /* Velocità: si scaricano solo le timbrature dal periodo più vecchio scelto (meno 3 giorni di margine per i turni a cavallo
+       di mezzanotte e i telefoni con l'ora sbagliata), non tutto lo storico. Se si sceglie una data più vecchia si riallarga. */
+    let tDa = null, tRef = null, tCb = null;
+    function inizioPeriodo() {
+        const d1 = $('rDal').value ? new Date($('rDal').value + 'T00:00:00').getTime() : 0;
+        const d2 = $('mMese').value ? new Date($('mMese').value + '-01T00:00:00').getTime() : 0;
+        const m = Math.min(...[d1, d2].filter(Boolean)); return isFinite(m) ? m - 3 * 86400000 : 0;
+    }
+    function ascoltaTimbrature() {
+        if (!firebase.auth().currentUser || !AuthCore.eAdmin()) return;
+        const da = inizioPeriodo(); if (tRef && tDa !== null && da >= tDa) return;
+        if (tRef) tRef.off('value', tCb);
+        tDa = da; tRef = da ? db.ref('timbrature').orderByChild('ts').startAt(da) : db.ref('timbrature');
+        tCb = s => { T = TC.elenco(s.val()); disegna(); };
+        tRef.on('value', tCb, e => console.warn('timbrature', e));
+    }
+
+    const nomi = () => { const m = {}; Object.entries(anag).forEach(([id, a]) => m[id] = a.nome); operatori.forEach(o => { if (!m[o.id]) m[o.id] = nomeOp(o); }); return m; };
+    function disegna() {
+        const N = nomi();
+        const ops = Object.entries(N).sort((a, b) => a[1].localeCompare(b[1]));
+        const sel = $('rOp').value; $('rOp').innerHTML = '<option value="">Tutti</option>' + ops.map(([id, n]) => `<option value="${E(id)}" ${id === sel ? 'selected' : ''}>${E(n)}</option>`).join('');
+        if (tab === 'registro') disegnaRegistro(N); else if (tab === 'mese') disegnaMese(N); else if (tab === 'badge') disegnaBadge(); else if (tab === 'tess') disegnaTess(); else disegnaDisp();
+    }
+
+    /* ---------- registro ---------- */
+    function disegnaRegistro(N) {
+        const dal = $('rDal').value || '0000', al = $('rAl').value || '9999', f = $('rOp').value, ann = $('rAnn').checked;
+        const L = T.filter(t => { const g = TC.isoGiorno(TC.oraDi(t)); return g >= dal && g <= al && (!f || String(t.operatore_id) === f) && (ann || !t.annullata); }).sort((a, b) => TC.oraDi(b) - TC.oraDi(a));
+        $('tabReg').innerHTML = '<thead><tr><th>Giorno</th><th>Ora</th><th>Dipendente</th><th>Tipo</th><th>Come</th><th>Dispositivo / note</th><th></th></tr></thead><tbody>' + (L.length ? L.map(t => {
+            const ms = TC.oraDi(t), rit = TC.inviataInRitardo(t);
+            const come = t.metodo === 'NFC' ? '<span class="pill p-b">🪪 badge</span>' : t.metodo === 'PIN' ? '<span class="pill p-b">🔢 PIN</span>' : '<span class="pill p-avv">✍️ manuale</span>';
+            const note = t.metodo === 'MANUALE' ? `inserita da ${E(t.inserita_da)} — ${E(t.motivo)}` : E(t.dispositivo_nome || '') + (rit ? ` <span class="pill p-avv" title="Arrivata al server alle ${TC.hhmm(t.ts)}">inviata dopo (senza rete)</span>` : '');
+            return `<tr class="${t.annullata ? 'annullata' : ''}"><td>${fD(TC.isoGiorno(ms))}</td><td><b>${TC.hhmm(ms)}</b></td><td>${E(N[t.operatore_id] || t.nome)}</td><td><span class="pill ${t.tipo === 'E' ? 'p-e' : 'p-u'}">${t.tipo === 'E' ? '➜ Entrata' : 'Uscita ⇥'}</span></td><td>${come}</td>
+                <td>${note}${t.annullata ? `<div style="color:#b91c1c;display:inline-block">Annullata da ${E(t.annullata.da)}: ${E(t.annullata.motivo)}</div>` : ''}</td>
+                <td>${t.annullata ? '' : `<button class="btn btn-sm b-chiaro" data-ann="${E(t.id)}">Annulla</button>`}</td></tr>`;
+        }).join('') : '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:16px;">Nessuna timbratura nel periodo.</td></tr>') + '</tbody>';
+    }
+    $('tabReg').onclick = e => { const b = e.target.closest('button[data-ann]'); if (!b) return; const t = T.find(x => String(x.id) === b.dataset.ann); if (t) annulla(t); };
+
+    function modale(html, ok) {
+        $('modBox').innerHTML = html + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn b-chiaro" id="mNo">Chiudi</button><button class="btn b-ok" id="mSi">Salva</button></div><div id="mErr" style="color:#b91c1c;font-size:13px;"></div>';
+        $('modale').style.display = 'flex'; $('mNo').onclick = () => $('modale').style.display = 'none';
+        $('mSi').onclick = async () => { $('mSi').disabled = true; try { const m = await ok(); if (m) { $('mErr').textContent = m; return; } $('modale').style.display = 'none'; } catch (e) { $('mErr').textContent = 'Salvataggio non riuscito: ' + (e.message || e); } finally { const b = $('mSi'); if (b) b.disabled = false; } };
+    }
+    function annulla(t) {
+        modale(`<h3 style="margin:0">Annulla timbratura</h3><div>${E(nomi()[t.operatore_id] || t.nome)} — ${t.tipo === 'E' ? 'entrata' : 'uscita'} del ${fD(TC.isoGiorno(TC.oraDi(t)))} alle ${TC.hhmm(TC.oraDi(t))}</div><div><label>Motivo *</label><input id="mMot" placeholder="es. timbratura doppia"></div>`, async () => {
+            const m = $('mMot').value.trim(); if (!m) return 'Scrivi il motivo.';
+            const o = op(); await db.ref('timbrature/' + t.id + '/annullata').set({ da: nomeOp(o), da_id: o.id || null, il: new Date().toISOString(), motivo: m });
+            audit('ANNULLAMENTO', `Annullata ${t.tipo === 'E' ? 'entrata' : 'uscita'} di ${t.nome} del ${fD(TC.isoGiorno(TC.oraDi(t)))} ${TC.hhmm(TC.oraDi(t))}. Motivo: ${m}`);
+        });
+    }
+    $('bManuale').onclick = () => {
+        const N = nomi();
+        modale(`<h3 style="margin:0">Timbratura manuale</h3><div class="hint">Per chi ha dimenticato di timbrare. Resta segnata come manuale, con il tuo nome e il motivo.</div>
+            <div><label>Dipendente *</label><select id="mOp">${Object.entries(N).sort((a, b) => a[1].localeCompare(b[1])).map(([id, n]) => `<option value="${E(id)}">${E(n)}</option>`).join('')}</select></div>
+            <div style="display:flex;gap:8px;"><div style="flex:1"><label>Giorno *</label><input type="date" id="mG" value="${oggi()}" max="${oggi()}"></div><div style="flex:1"><label>Ora *</label><input type="time" id="mH"></div></div>
+            <div><label>Tipo *</label><select id="mT"><option value="E">➜ Entrata</option><option value="U">Uscita ⇥</option></select></div>
+            <div><label>Motivo *</label><input id="mMot" placeholder="es. dimenticato il badge, telefono spento"></div>`, async () => {
+            const g = $('mG').value, h = $('mH').value, m = $('mMot').value.trim(), id = $('mOp').value;
+            if (!g || !h) return 'Indica giorno e ora.'; if (!m) return 'Scrivi il motivo.';
+            const ms = new Date(g + 'T' + h + ':00').getTime(); if (ms > Date.now()) return 'L\'ora non può essere nel futuro.';
+            const o = op(), rid = String(Date.now()) + String(Math.floor(Math.random() * 900) + 100);
+            await db.ref('timbrature/' + rid).set({ id: rid, operatore_id: id, nome: N[id], tipo: $('mT').value, ts: ms, ts_dispositivo: ms, metodo: 'MANUALE', inserita_da: nomeOp(o), inserita_da_id: o.id || null, inserita_il: new Date().toISOString(), motivo: m });
+            audit('INSERIMENTO', `Timbratura manuale: ${$('mT').value === 'E' ? 'entrata' : 'uscita'} di ${N[id]} il ${fD(g)} alle ${h}. Motivo: ${m}`);
+        });
+    };
+
+    /* ---------- riepilogo del mese ---------- */
+    function datiMese(N) {
+        const ym = $('mMese').value, ids = new Set(T.filter(t => TC.isoGiorno(TC.oraDi(t)).startsWith(ym)).map(t => String(t.operatore_id)));
+        return [...ids].map(id => { const g = TC.giorni(T, id); const gg = Object.keys(g).filter(d => d.startsWith(ym)).sort();
+            return { id, nome: N[id] || id, giorni: gg.map(d => Object.assign({ d }, g[d])), min: gg.reduce((n, d) => n + g[d].minuti, 0), anom: gg.reduce((n, d) => n + g[d].anomalie.length + (g[d].aperta && d < oggi() ? 1 : 0), 0) }; })
+            .sort((a, b) => a.nome.localeCompare(b.nome));
+    }
+    function disegnaMese(N) {
+        const R = datiMese(N);
+        $('tabMese').innerHTML = '<thead><tr><th>Dipendente</th><th class="n">Giorni con timbrature</th><th class="n">Ore lavorate</th><th class="n">Anomalie</th><th></th></tr></thead><tbody>' + (R.length ? R.map(r =>
+            `<tr><td><b>${E(r.nome)}</b></td><td class="n">${r.giorni.length}</td><td class="n"><b>${TC.oreTesto(r.min)}</b></td><td class="n">${r.anom ? `<span class="pill p-avv">${r.anom}</span>` : ''}</td><td><button class="btn btn-sm b-chiaro" data-det="${E(r.id)}">Dettaglio</button></td></tr>`).join('')
+            : '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:16px;">Nessuna timbratura nel mese.</td></tr>') + '</tbody>';
+        $('dettMese').classList.add('nascosto');
+    }
+    function tabGiorni(r) {
+        return `<table><thead><tr><th>Giorno</th><th>Entrata</th><th>Uscita</th><th>Entrata</th><th>Uscita</th><th class="n">Ore</th><th>Note</th></tr></thead><tbody>${r.giorni.map(g => `<tr><td>${fD(g.d)}</td><td>${g.e1 || ''}</td><td>${g.u1 || ''}</td><td>${g.e2 || ''}</td><td>${g.u2 || ''}</td><td class="n">${g.minuti ? TC.oreTesto(g.minuti) : ''}</td><td>${E([...g.anomalie, g.aperta && g.d < oggi() ? 'uscita mancante' : (g.aperta ? 'in servizio' : ''), g.altre ? `+${g.altre} coppie` : ''].filter(Boolean).join(', '))}</td></tr>`).join('')}</tbody><tfoot><tr><th colspan="5">Totale</th><th class="n">${TC.oreTesto(r.min)}</th><th></th></tr></tfoot></table>`;
+    }
+    $('tabMese').onclick = e => { const b = e.target.closest('button[data-det]'); if (!b) return; const r = datiMese(nomi()).find(x => x.id === b.dataset.det); if (!r) return; $('dettMese').innerHTML = `<h3 style="margin:0 0 8px">${E(r.nome)} — ${E($('mMese').value)}</h3>` + tabGiorni(r); $('dettMese').classList.remove('nascosto'); $('dettMese').scrollIntoView({ behavior: 'smooth' }); };
+    $('bStampaMese').onclick = () => {
+        const R = datiMese(nomi()), ym = $('mMese').value; if (!R.length) return alert('Nessuna timbratura nel mese.');
+        const mese = new Date(ym + '-15').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+        $('printArea').innerHTML = R.map(r => `<div class="foglio"><h1>Cartellino presenze — ${E(r.nome)}</h1><div class="sub">Residenza Ponte D'Oro · ${E(mese)} · stampato il ${new Date().toLocaleDateString('it-IT')}</div>${tabGiorni(r)}<p style="font-size:9pt;margin-top:14px;">Firma del dipendente ______________________ &nbsp;&nbsp; Firma dell'Amministrazione ______________________</p></div>`).join('');
+        const pul = () => { $('printArea').innerHTML = ''; window.removeEventListener('afterprint', pul); }; window.addEventListener('afterprint', pul);
+        setTimeout(() => window.print(), 100);
+    };
+    $('bCsv').onclick = () => {
+        const R = datiMese(nomi()), ym = $('mMese').value; const righe = [['Dipendente', 'Giorno', 'Entrata 1', 'Uscita 1', 'Entrata 2', 'Uscita 2', 'Ore (hh:mm)', 'Ore (decimali)', 'Note']];
+        R.forEach(r => r.giorni.forEach(g => righe.push([r.nome, fD(g.d), g.e1 || '', g.u1 || '', g.e2 || '', g.u2 || '', TC.oreTesto(g.minuti), (g.minuti / 60).toFixed(2).replace('.', ','), [...g.anomalie, g.aperta ? 'uscita mancante' : ''].filter(Boolean).join(' / ')])));
+        const csv = '﻿' + righe.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = `Timbrature_${ym}.csv`; document.body.appendChild(a); a.click(); a.remove();
+        audit('ESPORTAZIONE', 'Esportate le timbrature di ' + ym + ' (CSV)');
+    };
+
+    /* ---------- dipendenti e badge ---------- */
+    function gestioneDi(o) { const u = Object.values(utenti).find(x => String(x.operatore_id) === String(o.id)); return Boolean((u && (u.gestione === true || u.gestione === 'true')) || AuthCore.eGestione(o.incarico)); }
+    function schedaDa(o, vecchia) { return Object.assign({}, vecchia || {}, { foto: ((tess.persone || {})[o.id] || {}).foto || (vecchia && vecchia.foto) || null, nome: nomeOp(o), incarico: o.incarico || '', email: o.email ? String(o.email).toLowerCase() : null, auth_uid: o.auth_uid || null, gestione: gestioneDi(o), attivo: vecchia && vecchia.attivo === false ? false : true }); }
+    function disegnaBadge() {
+        const attivi = operatori.filter(o => String(o.attivo) !== 'false').sort((a, b) => nomeOp(a).localeCompare(nomeOp(b)));
+        $('tabBadge').innerHTML = '<thead><tr><th>Dipendente</th><th>Incarico</th><th>PIN alla timbratrice</th><th>Codice badge</th><th>Può timbrare</th><th></th></tr></thead><tbody>' + attivi.map(o => {
+            const a = anag[o.id] || {};
+            return `<tr><td><b>${E(nomeOp(o))}</b></td><td>${E(o.incarico || '')}</td><td>${o.email && o.auth_uid ? '<span class="pill p-e">sì</span>' : '<span class="pill p-x" title="Serve l\'accesso personale al gestionale">no</span>'}</td>
+                <td><input data-badge="${E(o.id)}" value="${E(a.badge || '')}" placeholder="es. 04a1b2c3d4e5f6" style="width:190px;font-family:monospace;"></td>
+                <td><input type="checkbox" data-att="${E(o.id)}" ${anag[o.id] ? (a.attivo !== false ? 'checked' : '') : ''}></td>
+                <td><button class="btn btn-sm b-ok" data-salva="${E(o.id)}">Salva</button></td></tr>`;
+        }).join('') + '</tbody>';
+    }
+    $('tabBadge').onclick = async e => {
+        const b = e.target.closest('button[data-salva]'); if (!b) return;
+        const id = b.dataset.salva, o = operatori.find(x => String(x.id) === id); if (!o) return;
+        const badge = TC.normBadge(document.querySelector(`[data-badge="${CSS.escape(id)}"]`).value), att = document.querySelector(`[data-att="${CSS.escape(id)}"]`).checked;
+        const altro = Object.entries(anag).find(([k, a]) => k !== id && badge && TC.normBadge(a.badge) === badge);
+        if (altro) return alert('Questo badge è già di ' + altro[1].nome + '.');
+        const s = schedaDa(o, anag[id]); s.badge = badge || null; s.attivo = att;
+        try { await db.ref('timbrature_anagrafica/' + id).set(s); audit('MODIFICA', `Timbrature: ${s.nome} — badge ${badge || 'nessuno'}, ${att ? 'può timbrare' : 'non può timbrare'}`); b.textContent = '✔ Salvato'; setTimeout(() => b.textContent = 'Salva', 1500); }
+        catch (er) { alert('Salvataggio non riuscito: ' + (er.message || er)); }
+    };
+    $('bSync').onclick = async () => {
+        const agg = {}; operatori.filter(o => String(o.attivo) !== 'false').forEach(o => { agg[o.id] = schedaDa(o, anag[o.id]); });
+        Object.keys(anag).forEach(k => { if (!agg[k]) agg[k] = Object.assign({}, anag[k], { attivo: false }); });
+        try { await db.ref('timbrature_anagrafica').set(agg); audit('MODIFICA', 'Timbrature: aggiornati nomi ed email dei dipendenti'); alert('✅ Elenco aggiornato: ' + Object.keys(agg).length + ' dipendenti.'); } catch (er) { alert('Non riuscito: ' + (er.message || er)); }
+    };
+
+    /* ---------- tesserini di riconoscimento (D.Lgs. 81/2008 art. 18 c.1 u, art. 26 c.8; L. 136/2010 art. 5) ---------- */
+    const DATORE_DEF = { ragione: 'Reload S.p.A.', sede: 'Via delle Sette Chiese 144, 00145 Roma (RM)', piva: '', amministratore: 'Fabrizio Musumeci', committente: "Residenza Servita Ponte D'Oro – Terni", subappalto: '' };
+    const datore = () => Object.assign({}, DATORE_DEF, tess.datore || {});
+    function caricaDatore() {
+        const d = datore(), m = { dlRag: 'ragione', dlSede: 'sede', dlPiva: 'piva', dlAmm: 'amministratore', dlComm: 'committente', dlSub: 'subappalto' };
+        Object.entries(m).forEach(([id, k]) => { const el = $(id); if (el && document.activeElement !== el) el.value = d[k] || ''; });
+    }
+    $('bDatore').onclick = async () => {
+        const d = { ragione: $('dlRag').value.trim(), sede: $('dlSede').value.trim(), piva: $('dlPiva').value.trim().toUpperCase(), amministratore: $('dlAmm').value.trim(), committente: $('dlComm').value.trim(), subappalto: $('dlSub').value.trim() };
+        if (!d.ragione || !d.sede) return alert('Ragione sociale e sede sono obbligatorie.');
+        try { await db.ref('tesserini/datore').set(d); audit('MODIFICA', 'Tesserini: dati del datore di lavoro ' + d.ragione); alert('✅ Dati del datore di lavoro salvati.'); } catch (e) { alert('Non riuscito: ' + (e.message || e) + '\n(Sono state pubblicate le nuove regole del database?)'); }
+    };
+    const persona = id => ((tess.persone || {})[id]) || {};
+    const mancaTess = (o, t) => [!t.foto && 'foto', !t.nascita && 'data di nascita', !t.assunzione && 'data di assunzione'].filter(Boolean);
+    const selTess = new Set();
+    function disegnaTess() {
+        const attivi = operatori.filter(o => String(o.attivo) !== 'false').sort((a, b) => nomeOp(a).localeCompare(nomeOp(b)));
+        $('tabTess').innerHTML = '<thead><tr><th><input type="checkbox" id="tsTutti"></th><th>Foto</th><th>Dipendente</th><th>Nato/a</th><th>Assunto/a il</th><th>Mansione</th><th>N. tessera</th><th>Stato</th><th></th></tr></thead><tbody>' + attivi.map(o => {
+            const t = persona(o.id), m = mancaTess(o, t);
+            return `<tr><td><input type="checkbox" data-tsel="${E(o.id)}" ${selTess.has(String(o.id)) ? 'checked' : ''} ${m.length ? 'disabled' : ''}></td>
+                <td>${t.foto ? `<img src="${E(t.foto)}" style="width:36px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1">` : '<span class="pill p-x">nessuna</span>'}</td>
+                <td><b>${E(nomeOp(o))}</b></td><td>${t.nascita ? fD(t.nascita) : ''}${t.luogo_nascita ? ' – ' + E(t.luogo_nascita) : ''}</td><td>${t.assunzione ? fD(t.assunzione) : ''}</td>
+                <td>${E(t.mansione || o.incarico || '')}</td><td style="font-family:monospace">${E(t.numero || '')}</td>
+                <td>${m.length ? `<span class="pill p-avv">manca: ${E(m.join(', '))}</span>` : '<span class="pill p-e">pronto</span>'}</td>
+                <td><button class="btn btn-sm b-chiaro" data-tmod="${E(o.id)}">✏️ Dati e foto</button></td></tr>`;
+        }).join('') + '</tbody>';
+    }
+    $('tabTess').addEventListener('change', e => {
+        const t = e.target;
+        if (t.id === 'tsTutti') document.querySelectorAll('[data-tsel]:not(:disabled)').forEach(c => { c.checked = t.checked; t.checked ? selTess.add(c.dataset.tsel) : selTess.delete(c.dataset.tsel); });
+        else if (t.dataset.tsel) t.checked ? selTess.add(t.dataset.tsel) : selTess.delete(t.dataset.tsel);
+    });
+    /* foto: ritaglio 3:4 al centro, 600×800, JPEG */
+    function ritaglia(file) {
+        return new Promise((ok, ko) => {
+            const img = new Image(), url = URL.createObjectURL(file);
+            img.onload = () => { const W = 600, H = 800, r = Math.min(img.width / 3, img.height / 4), w = r * 3, h = r * 4;
+                const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, W, H);
+                URL.revokeObjectURL(url); c.toBlob(b => b ? ok(b) : ko(new Error('foto non leggibile')), 'image/jpeg', 0.88); };
+            img.onerror = () => ko(new Error('foto non leggibile')); img.src = url;
+        });
+    }
+    $('tabTess').addEventListener('click', e => {
+        const b = e.target.closest('button[data-tmod]'); if (!b) return;
+        const id = b.dataset.tmod, o = operatori.find(x => String(x.id) === id); if (!o) return; const t = persona(id);
+        let nuovaFoto = null;
+        modale(`<h3 style="margin:0">Tesserino — ${E(nomeOp(o))}</h3>
+            <div style="display:flex;gap:12px;align-items:center;"><img id="tFotoPrev" src="${E(t.foto || '')}" style="width:90px;height:120px;object-fit:cover;border:1px solid #cbd5e1;border-radius:6px;background:#f1f5f9;${t.foto ? '' : 'visibility:hidden'}">
+              <div style="flex:1"><label>Foto (tipo tessera, viso ben visibile) *</label><input type="file" id="tFoto" accept="image/*" capture="user"><div class="hint">Si ritaglia da sola in formato 3:4.</div></div></div>
+            <div style="display:flex;gap:8px;"><div style="flex:1"><label>Data di nascita *</label><input type="date" id="tNasc" value="${E(t.nascita || '')}"></div><div style="flex:1"><label>Luogo di nascita</label><input id="tLuogo" value="${E(t.luogo_nascita || '')}"></div></div>
+            <div style="display:flex;gap:8px;"><div style="flex:1"><label>Data di assunzione *</label><input type="date" id="tAss" value="${E(t.assunzione || '')}"></div><div style="flex:1"><label>Mansione</label><input id="tMans" value="${E(t.mansione || o.incarico || '')}"></div></div>`, async () => {
+            const nascita = $('tNasc').value, assunzione = $('tAss').value;
+            if (!nascita || !assunzione) return 'Data di nascita e data di assunzione sono obbligatorie.';
+            if (!nuovaFoto && !t.foto) return 'Serve la foto.';
+            let foto = t.foto || null;
+            if (nuovaFoto) { const ref = firebase.storage().ref().child(`uploads/tesserini/${id}_${Date.now()}.jpg`); await ref.put(nuovaFoto, { contentType: 'image/jpeg' }); foto = await ref.getDownloadURL(); }
+            const num = t.numero || ('PDO-' + String(id).padStart(4, '0'));
+            const codice = t.codice || Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+            await db.ref('tesserini/persone/' + id).set({ foto, nascita, luogo_nascita: $('tLuogo').value.trim() || null, assunzione, mansione: $('tMans').value.trim() || null, numero: num, codice, aggiornato_il: new Date().toISOString(), aggiornato_da: nomeOp(op()) });
+            if (anag[id]) await db.ref('timbrature_anagrafica/' + id + '/foto').set(foto).catch(() => { }); // la timbratrice mostra la foto a chi timbra
+            audit('MODIFICA', 'Tesserino di riconoscimento aggiornato: ' + nomeOp(o));
+        });
+        $('tFoto').onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { nuovaFoto = await ritaglia(f); const p = $('tFotoPrev'); p.src = URL.createObjectURL(nuovaFoto); p.style.visibility = 'visible'; } catch (er) { alert(er.message); } };
+    });
+    function qrDataUrl(testo) {
+        try { const box = document.createElement('div'); new QRCode(box, { text: testo, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M }); const c = box.querySelector('canvas'); return c ? c.toDataURL('image/png') : ((box.querySelector('img') || {}).src || ''); } catch (e) { return ''; }
+    }
+    $('bStampaTess').onclick = () => {
+        const d = datore(); if (!d.ragione || !d.sede) return alert('Compila prima i dati del datore di lavoro.');
+        const scelti = [...selTess].map(id => operatori.find(o => String(o.id) === id)).filter(o => o && !mancaTess(o, persona(o.id)).length);
+        if (!scelti.length) return alert('Seleziona almeno un dipendente «pronto».');
+        const carte = scelti.map(o => { const t = persona(o.id), nome = nomeOp(o);
+            const cognome = String(o.cognome || '').toUpperCase(), nomeP = o.cognome ? String(o.nome || '') : nome;
+            return `<div class="tess"><div class="tess-top"><b>TESSERA DI RICONOSCIMENTO</b><span>art. 18 c.1 lett. u) e art. 26 c.8 D.Lgs. 81/2008 · art. 5 L. 136/2010</span></div>
+              <div class="tess-corpo"><img class="tess-foto" src="${E(t.foto)}">
+                <div class="tess-dati"><div class="tess-nome">${E(cognome)} ${E(nomeP)}</div>
+                  <div>Nato/a il <b>${fD(t.nascita)}</b>${t.luogo_nascita ? ' a ' + E(t.luogo_nascita) : ''}</div>
+                  <div>Assunto/a il <b>${fD(t.assunzione)}</b></div>
+                  ${t.mansione ? `<div>Mansione: <b>${E(t.mansione)}</b></div>` : ''}
+                  <div class="tess-datore">Datore di lavoro: <b>${E(d.ragione)}</b><br>${E(d.sede)}${d.piva ? ' · P.IVA ' + E(d.piva) : ''}</div>
+                  ${d.subappalto ? `<div class="tess-mini">Subappalto autorizzato: ${E(d.subappalto)}</div>` : ''}
+                </div></div>
+              <div class="tess-piede"><span>${d.committente ? 'Presso: ' + E(d.committente) : ''}</span><span>N. <b>${E(t.numero)}</b> · cod. ${E(t.codice)}</span></div>
+              <img class="tess-qr" src="${qrDataUrl(t.numero + '|' + t.codice + '|' + nome)}"></div>`; });
+        const fogli = []; for (let i = 0; i < carte.length; i += 10) fogli.push(`<div class="foglio-tess">${carte.slice(i, i + 10).join('')}</div>`);
+        $('printArea').innerHTML = `<style>
+            @page { size: A4 portrait; margin: 10mm; }
+            .foglio-tess { display: grid; grid-template-columns: 85.6mm 85.6mm; grid-auto-rows: 54mm; gap: 4mm 6mm; justify-content: center; page-break-after: always; }
+            .foglio-tess:last-child { page-break-after: auto; }
+            .tess { position: relative; width: 85.6mm; height: 54mm; border: .3mm dashed #64748b; border-radius: 3mm; overflow: hidden; font-family: Arial, Helvetica, sans-serif; color: #0f172a; background: #fff; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .tess-top { background: #0e7490; color: #fff; padding: 1.4mm 2.5mm; line-height: 1.15; }
+            .tess-top b { font-size: 8pt; letter-spacing: .4px; display: block; } .tess-top span { font-size: 4.6pt; opacity: .95; }
+            .tess-corpo { display: flex; gap: 2.5mm; padding: 2mm 2.5mm 0; }
+            .tess-foto { width: 22mm; height: 29.3mm; object-fit: cover; border: .3mm solid #0f172a; flex: none; }
+            .tess-dati { font-size: 6.4pt; line-height: 1.32; min-width: 0; padding-right: 9mm; }
+            .tess-nome { font-size: 9pt; font-weight: 900; line-height: 1.1; margin-bottom: 1mm; }
+            .tess-datore { margin-top: 1mm; font-size: 6pt; } .tess-mini { font-size: 5.2pt; }
+            .tess-piede { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 2mm; font-size: 5.4pt; padding: 1.1mm 2.5mm; border-top: .3mm solid #e2e8f0; background: #f8fafc; }
+            .tess-qr { position: absolute; right: 2mm; bottom: 6mm; width: 10mm; height: 10mm; }
+        </style>` + fogli.join('');
+        const pul = () => { $('printArea').innerHTML = ''; window.removeEventListener('afterprint', pul); }; window.addEventListener('afterprint', pul);
+        audit('STAMPA', 'Stampati ' + scelti.length + ' tesserini di riconoscimento: ' + scelti.map(nomeOp).join(', '));
+        setTimeout(() => window.print(), 400);
+    };
+
+    /* ---------- dispositivi ---------- */
+    function disegnaDisp() {
+        const L = Object.entries(disp).sort((a, b) => (b[1].richiesto_il || 0) - (a[1].richiesto_il || 0));
+        $('tabDisp').innerHTML = '<thead><tr><th>Codice</th><th>Nome</th><th>Richiesto il</th><th>Stato</th><th></th></tr></thead><tbody>' + (L.length ? L.map(([u, d]) =>
+            `<tr><td style="font-family:monospace;font-size:16px;"><b>${E(u.slice(0, 6).toUpperCase())}</b></td><td>${E(d.nome)}</td><td>${d.richiesto_il ? new Date(d.richiesto_il).toLocaleString('it-IT') : ''}</td>
+             <td>${d.autorizzato ? `<span class="pill p-e">autorizzato</span> <small>${E(d.autorizzato_da || '')}</small>` : '<span class="pill p-avv">in attesa</span>'}</td>
+             <td>${d.autorizzato ? `<button class="btn btn-sm b-no" data-rev="${E(u)}">Revoca</button>` : `<button class="btn btn-sm b-ok" data-aut="${E(u)}">Autorizza</button> <button class="btn btn-sm b-chiaro" data-del="${E(u)}">Elimina</button>`}</td></tr>`).join('')
+            : '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:16px;">Nessun telefono. Apri la timbratrice sul telefono dell\'ingresso.</td></tr>') + '</tbody>';
+    }
+    $('tabDisp').onclick = async e => {
+        const b = e.target.closest('button'); if (!b) return; const o = op();
+        try {
+            if (b.dataset.aut) { if (!confirm('Autorizzare il telefono con codice ' + b.dataset.aut.slice(0, 6).toUpperCase() + '?')) return; await db.ref('timbrature_dispositivi/' + b.dataset.aut).update({ autorizzato: true, autorizzato_da: nomeOp(o), autorizzato_il: firebase.database.ServerValue.TIMESTAMP }); audit('MODIFICA', 'Timbrature: autorizzato il dispositivo ' + (disp[b.dataset.aut] || {}).nome); }
+            if (b.dataset.rev) { if (!confirm('Revocare questo telefono? Non potrà più registrare timbrature.')) return; await db.ref('timbrature_dispositivi/' + b.dataset.rev).update({ autorizzato: false, revocato_da: nomeOp(o), revocato_il: firebase.database.ServerValue.TIMESTAMP }); audit('MODIFICA', 'Timbrature: revocato il dispositivo ' + (disp[b.dataset.rev] || {}).nome); }
+            if (b.dataset.del) { await db.ref('timbrature_dispositivi/' + b.dataset.del).remove(); }
+        } catch (er) { alert('Non riuscito: ' + (er.message || er)); }
+    };
+
+    /* ---------- dati ---------- */
+    firebase.auth().onAuthStateChanged(u => {
+        if (!u || u.isAnonymous) return;
+        setTimeout(() => {
+            if (!AuthCore.eAdmin()) { $('negato').style.display = 'block'; return; }
+            $('contenuto').classList.remove('nascosto');
+            ascoltaTimbrature();
+            db.ref('timbrature_anagrafica').on('value', s => { anag = s.val() || {}; disegna(); });
+            db.ref('timbrature_dispositivi').on('value', s => { disp = s.val() || {}; disegna(); });
+            db.ref('gestionale_db/operatori').on('value', s => { operatori = TC.elenco(s.val()); disegna(); });
+            db.ref('gestionale_db/utenti').on('value', s => { utenti = s.val() || {}; disegna(); });
+            db.ref('tesserini').on('value', s => { tess = s.val() || {}; caricaDatore(); disegna(); }, e => console.warn('tesserini', e));
+        }, 400);
+    });
+})();
+</script>
+</body>
+</html>

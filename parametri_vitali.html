@@ -2,6 +2,15 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Parametri Vitali - Residenza Ponte D'Oro</title>
     
@@ -9,9 +18,11 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="db_nodi.js"></script>
+    <script src="auth_gate.js"></script>
 
     <!-- Chart.js isolato su questa pagina -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="lib/chart-4.4.1.umd.min.js"></script>
 
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f6f9; padding: 25px; color: #2c3e50; }
@@ -34,10 +45,23 @@
         table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
         th, td { border: 1px solid #e9ecef; padding: 10px; text-align: left; }
         th { background-color: #f8f9fa; }
+        .solo-stampa { display: none; }
         @media print {
+            @page { size: A4 portrait; margin: 12mm; }
             .no-print { display: none !important; }
-            body { background: white; padding: 0; }
-            .container { box-shadow: none; padding: 0; }
+            body { background: white; padding: 0; margin: 0; }
+            .container { box-shadow: none; padding: 0; margin: 0; max-width: none; }
+            .header-bar { display: none !important; }
+            .solo-stampa { display: block !important; }
+            body.senza-grafico .box-grafico { display: none !important; }
+            .box-grafico { border: 0 !important; padding: 0 !important; margin: 0 0 10px !important; page-break-inside: avoid; }
+            .box-grafico .area-grafico { height: 250px !important; }
+            table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+            th, td { border: 1px solid #000 !important; padding: 4px 6px !important; color: #000 !important; }
+            th { background: #e5e7eb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            tr { page-break-inside: avoid; }
+            .firme-stampa { display: flex !important; justify-content: space-between; margin-top: 40px; page-break-inside: avoid; font-size: 10.5pt; }
+            .firme-stampa div { width: 42%; border-top: 1px solid #000; padding-top: 5px; text-align: center; }
         }
     </style>
 </head>
@@ -49,11 +73,12 @@
                 <small style="color: #64748b;">Modulo Clinico - Residenza Ponte D'Oro</small>
             </div>
             <div class="no-print" style="display:flex; gap:10px;">
-                <button class="btn btn-warning" onclick="window.print()">🖨️ Stampa Registro</button>
+                <button class="btn btn-warning" onclick="stampaRegistroParametri()">🖨️ Stampa Registro</button>
                 <a href="index.html" class="btn btn-dark">🏛️ Torna al Gestionale</a>
             </div>
         </div>
 
+        <div class="solo-stampa" id="intestazioneStampa"></div>
         <!-- FORM REGISTRAZIONE -->
         <div class="form-box no-print">
             <h4 style="margin-top:0; color:#2980b9;">Nuova Rilevazione Parametri</h4>
@@ -82,7 +107,7 @@
         </div>
 
         <!-- GRAFICO ANDAMENTO -->
-        <div class="form-box" style="background:#fff; border-left-color: #2c3e50;">
+        <div class="form-box box-grafico" style="background:#fff; border-left-color: #2c3e50;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:15px; border-bottom:1px dashed #cbd5e1; padding-bottom:10px;">
                 <div>
                     <h4 style="margin: 0; color: #2c3e50;">📊 Andamento Clinico nel Tempo</h4>
@@ -96,8 +121,8 @@
                     <button class="btn btn-outline btn-sm" id="btn-chart-hgt" onclick="impostaVisualizzazioneGrafico('HGT')">💧 Glicemia</button>
                 </div>
             </div>
-            <div style="position: relative; height: 320px; width: 100%;">
-                <canvas id="chartParametriCanvas"></canvas>
+            <div class="area-grafico" style="position: relative; height: 320px; width: 100%;">
+                <canvas id="chartParametriCanvas"></canvas><img id="graficoStampa" alt="" style="display:none; width:100%; height:100%; object-fit:contain;">
             </div>
         </div>
 
@@ -120,6 +145,7 @@
                 <tr id="placeholder-parametri"><td colspan="9" style="text-align:center; padding:20px; color:#7f8c8d;">Nessuna misurazione registrata.</td></tr>
             </tbody>
         </table>
+        <div class="firme-stampa" style="display:none;"><div>L'operatore / infermiere</div><div>Il responsabile sanitario</div></div>
     </div>
 
     <script>
@@ -132,10 +158,6 @@
             messagingSenderId: "646708586773",
             appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
         };
-        // Data odierna nel fuso del browser: toISOString() usa UTC e, vicino a mezzanotte, restituisce il giorno sbagliato
-        function oggiLocale(d = new Date()) {
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
         firebase.initializeApp(firebaseConfig);
         const fbDb = firebase.database();
 
@@ -149,11 +171,10 @@
         }
         function formattaData(iso) { if(!iso) return "-"; const p = iso.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; }
 
-        // Accesso riservato al personale: senza il login della struttura si torna a index.html
-        firebase.auth().onAuthStateChanged(u => { if (!u || u.isAnonymous) window.location.replace('index.html'); });
+        AuthCore.proteggi();
         firebase.auth().onAuthStateChanged(user => {
-            if(user && !user.isAnonymous) {
-                fbDb.ref('gestionale_db').on('value', snap => {
+            if(user) {
+                DbNodi.on(fbDb, ['ospiti', 'parametri'], snap => {
                     const d = snap.val() || {};
                     db.ospiti = forceArray(d.ospiti);
                     db.parametri = forceArray(d.parametri);
@@ -165,7 +186,11 @@
         });
 
         document.addEventListener("DOMContentLoaded", () => {
-            document.getElementById('par_data').value = oggiLocale();
+            document.getElementById('par_data').value = new Date().toISOString().split('T')[0];
+            const op = operatoreSessione();
+            if (op && !document.getElementById('par_firma').value) {
+                document.getElementById('par_firma').value = `${op.nome} ${op.cognome || ''}`.trim();
+            }
         });
 
         function popolaSelettoreOspiti() {
@@ -176,6 +201,23 @@
                 sel.options.add(new Option(o.nome, o.id));
             });
             if(prec) sel.value = prec;
+            else if(!window._ospiteDaUrl) { window._ospiteDaUrl = true; const q = new URLSearchParams(window.location.search).get('ospite'); if(q && [...sel.options].some(o => o.value === q)) { sel.value = q; setTimeout(cambiaOspiteParametri, 0); } }
+        }
+
+        /* Stampa del registro: intestazione ufficiale, grafico come immagine (solo con un ospite scelto), firme */
+        function stampaRegistroParametri() {
+            const id = document.getElementById('par_ospite').value;
+            const o = id ? db.ospiti.find(x => String(x.id) === String(id)) : null;
+            const E = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            document.getElementById('intestazioneStampa').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px;font-family:Arial,sans-serif;">
+                <div style="white-space:nowrap;"><div style="font-size:12.5pt;font-weight:800;">Residenza Servita per Anziani «Ponte D'Oro»</div><div style="font-size:10pt;">Via Sardegna 10 – Terni</div></div>
+                <div style="text-align:right;"><div style="font-size:13pt;font-weight:800;">REGISTRO PARAMETRI VITALI</div><div style="font-size:10pt;">${o ? 'Ospite: <b>' + E(o.nome) + '</b>' + (o.dob ? ' · nato/a il ' + E(formattaData(o.dob)) : '') : 'Tutti gli ospiti'} · stampato il ${new Date().toLocaleDateString('it-IT')}</div></div></div>`;
+            document.body.classList.toggle('senza-grafico', !o);
+            const img = document.getElementById('graficoStampa'), cv = document.getElementById('chartParametriCanvas');
+            if (o && cv) { try { img.src = cv.toDataURL('image/png'); img.style.display = 'block'; cv.style.display = 'none'; } catch (e) { } }
+            const fine = () => { img.style.display = 'none'; if (cv) cv.style.display = ''; document.body.classList.remove('senza-grafico'); window.removeEventListener('afterprint', fine); };
+            window.addEventListener('afterprint', fine);
+            setTimeout(() => window.print(), 80);
         }
 
         function cambiaOspiteParametri() {
@@ -186,6 +228,30 @@
         function impostaVisualizzazioneGrafico(tipo) {
             tipoGraficoAttivo = tipo;
             renderGrafico();
+        }
+
+        /* --- AUDIT E OPERATORE DA SESSIONE --- */
+        function operatoreSessione() {
+            try {
+                const raw = localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op');
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) { return null; }
+        }
+        function scriviAudit(tipo, ospiteId, dettaglio) {
+            const op = operatoreSessione();
+            const osp = db.ospiti.find(o => String(o.id) === String(ospiteId));
+            const id = Date.now() + Math.floor(Math.random() * 1000);
+            return fbDb.ref('gestionale_db/audit_logs/' + id).set({
+                id: id,
+                timestamp: new Date().toISOString(),
+                operatore_id: op ? op.id : "NON_ID",
+                operatore_nome: op ? `${op.nome} ${op.cognome || ''} [${op.incarico || '-'}]` : "Sistema",
+                ospite_id: String(ospiteId || '-'),
+                ospite_nome: osp ? osp.nome : "Generale / Struttura",
+                tipo_operazione: tipo,
+                modulo: "PARAMETRI VITALI",
+                dettaglio: dettaglio
+            });
         }
 
         function aggiungiParametri() {
@@ -217,6 +283,7 @@
             };
 
             fbDb.ref('gestionale_db/parametri/' + record.id).set(record).then(() => {
+                scriviAudit("INSERIMENTO", ospiteId, `Rilevazione parametri del ${dataP} registrata (firma: ${firma})`);
                 alert("✅ Parametri registrati!");
                 document.getElementById('par_pa_max').value = '';
                 document.getElementById('par_pa_min').value = '';
@@ -228,16 +295,27 @@
         }
 
         function eliminaParametri(id) {
-            if (confirm("Eliminare questa rilevazione?")) {
-                fbDb.ref('gestionale_db/parametri/' + id).remove();
-            }
+            if (!confirm("Eliminare questa rilevazione?\n\nUna copia verrà conservata nell'archivio delle registrazioni eliminate e l'operazione sarà registrata nell'audit.")) return;
+            const rec = db.parametri.find(x => String(x.id) === String(id));
+            if (!rec) return;
+            const op = operatoreSessione();
+            fbDb.ref('gestionale_db/archivio_eliminati/parametri_' + id).set({
+                tabella: 'parametri',
+                id_originale: id,
+                eliminato_il: new Date().toISOString(),
+                eliminato_da: op ? `${op.nome} ${op.cognome || ''}`.trim() : "Sistema",
+                contenuto: rec
+            }).then(() => fbDb.ref('gestionale_db/parametri/' + id).remove())
+              .then(() => scriviAudit("CANCELLAZIONE", rec.ospite_id, `Eliminata rilevazione del ${rec.data} ore ${rec.ora} (firma: ${rec.firma}); copia in archivio_eliminati`))
+              .catch(e => alert("Errore durante l'eliminazione: " + e.message));
         }
 
         function renderTabella() {
             const tbody = document.getElementById('tabella-parametri');
             const placeholder = document.getElementById('placeholder-parametri');
             const filtroId = document.getElementById('par_ospite').value;
-            const lista = filtroId ? db.parametri.filter(p => String(p.ospite_id) === String(filtroId)) : db.parametri;
+            const lista = (filtroId ? db.parametri.filter(p => String(p.ospite_id) === String(filtroId)) : db.parametri.slice())
+                .sort((a, b) => String((b.data || '') + (b.ora || '')).localeCompare(String((a.data || '') + (a.ora || ''))));
 
             tbody.innerHTML = '';
             if (lista.length === 0) {
@@ -248,7 +326,7 @@
 
             lista.forEach(p => {
                 const o = db.ospiti.find(x => String(x.id) === String(p.ospite_id));
-                tbody.innerHTML += `<tr>
+                tbody.insertAdjacentHTML('beforeend', `<tr>
                     <td>${formattaData(p.data)} ${p.ora || ''}</td>
                     <td><strong>${o ? o.nome : '-'}</strong></td>
                     <td style="color:#c0392b; font-weight:bold;">${p.pa}</td>
@@ -258,7 +336,7 @@
                     <td style="color:#f39c12;">${p.hgt}</td>
                     <td><small>${p.firma}</small></td>
                     <td class="no-print"><button class="btn btn-danger btn-sm" onclick="eliminaParametri(${p.id})">🗑️</button></td>
-                </tr>`;
+                </tr>`);
             });
         }
 
@@ -333,5 +411,6 @@
             });
         }
     </script>
+<script src="colore_ospiti.js"></script>
 </body>
 </html>

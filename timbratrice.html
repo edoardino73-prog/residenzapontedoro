@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Timbratrice - Residenza Ponte D'Oro</title>
+    <link rel="manifest" href="timbratrice.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/timbratrice-192.png">
+    <link rel="apple-touch-icon" href="icone/timbratrice-192.png">
+    <link rel="preconnect" href="https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app" crossorigin>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="turni_core.js"></script>
+    <script src="timbrature_core.js"></script>
+    <script src="pin_ui.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+        html, body { margin: 0; height: 100%; background: #0f172a; color: #f8fafc; font-family: -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; overflow: hidden; }
+        .schermo { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+        .schermo.on { display: flex; }
+        .ora { font-size: clamp(64px, 22vw, 150px); font-weight: 800; letter-spacing: 2px; font-variant-numeric: tabular-nums; line-height: 1; }
+        .data { font-size: clamp(18px, 5vw, 30px); color: #94a3b8; margin-top: 8px; text-transform: capitalize; }
+        .invito { margin-top: 34px; font-size: clamp(20px, 6vw, 34px); font-weight: 700; color: #e2e8f0; }
+        .onda { width: 120px; height: 120px; border-radius: 50%; margin: 26px auto 0; display: flex; align-items: center; justify-content: center; font-size: 56px; background: #1e293b; box-shadow: 0 0 0 0 rgba(34,211,238,.6); animation: pulsa 2.2s infinite; }
+        @keyframes pulsa { 0% { box-shadow: 0 0 0 0 rgba(34,211,238,.55); } 70% { box-shadow: 0 0 0 30px rgba(34,211,238,0); } 100% { box-shadow: 0 0 0 0 rgba(34,211,238,0); } }
+        .pied { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); font-size: 13px; color: #94a3b8; }
+        .btn { border: 0; border-radius: 16px; font-weight: 800; cursor: pointer; font-family: inherit; }
+        .btn-pin { background: #1e293b; color: #e2e8f0; padding: 14px 22px; font-size: 18px; margin-top: 30px; border: 1px solid #334155; }
+        .btn-picc { background: transparent; color: #64748b; font-size: 22px; padding: 6px 10px; }
+        .nome { font-size: clamp(26px, 8vw, 46px); font-weight: 800; }
+        .scelte { display: flex; gap: 16px; margin-top: 28px; width: 100%; max-width: 680px; }
+        .scelte .btn { flex: 1; padding: 34px 10px; font-size: clamp(24px, 7vw, 38px); color: #fff; position: relative; opacity: .55; }
+        .scelte .btn.sugg { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 4px rgba(255,255,255,.85); }
+        .scelte .btn small { display: block; font-size: 14px; font-weight: 600; margin-top: 6px; opacity: .9; }
+        .b-e { background: #15803d; } .b-u { background: #b91c1c; }
+        .annulla { margin-top: 26px; background: transparent; color: #94a3b8; font-size: 18px; padding: 12px 20px; border: 1px solid #334155; }
+        .esito-ico { font-size: 110px; line-height: 1; }
+        .esito-tit { font-size: clamp(30px, 9vw, 52px); font-weight: 900; margin-top: 12px; }
+        .esito-sub { font-size: clamp(18px, 5vw, 26px); color: #cbd5e1; margin-top: 10px; }
+        .ok { background: #052e16; } .ko { background: #450a0a; } .avv { background: #422006; }
+        .griglia-nomi { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; width: 100%; max-width: 900px; max-height: 62vh; overflow-y: auto; margin-top: 18px; }
+        .griglia-nomi button { background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; padding: 16px 8px; font-size: 17px; font-weight: 700; }
+        .titolo { font-size: clamp(22px, 6vw, 32px); font-weight: 800; }
+        .testo { color: #cbd5e1; font-size: 17px; max-width: 620px; line-height: 1.45; margin-top: 10px; }
+        input.campo { margin-top: 16px; width: 100%; max-width: 420px; padding: 14px; font-size: 20px; border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #fff; text-align: center; user-select: text; -webkit-user-select: text; }
+        .codice { font-size: 44px; font-weight: 900; letter-spacing: 6px; color: #22d3ee; margin-top: 14px; font-family: 'Courier New', monospace; }
+        .stato-rete { display: inline-flex; align-items: center; gap: 6px; }
+        .pallino { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block; }
+        .pallino.off { background: #ef4444; }
+        .avviso-nfc { margin-top: 18px; background: #422006; color: #fde68a; padding: 12px 16px; border-radius: 12px; font-size: 16px; max-width: 620px; }
+        .pinui-ov { color: #0f172a; }
+        .foto-chi { width: clamp(130px, 40vw, 200px); aspect-ratio: 3 / 4; border-radius: 18px; margin: 12px auto 14px; background: #1e293b center / cover no-repeat; border: 4px solid #334155; display: flex; align-items: center; justify-content: center; font-size: clamp(40px, 12vw, 64px); font-weight: 900; color: #64748b; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+        .foto-chi.piccola { width: 120px; border-width: 3px; border-radius: 14px; font-size: 34px; margin-bottom: 8px; }
+        .foto-chi.vuota { display: none; }
+
+        /* ---------- stile «Giorno»: chiaro, verde menta e blu ---------- */
+        html, body { background: #f0fdf4; color: #14532d; }
+        body { background: radial-gradient(ellipse 80% 45% at 0% 0%, #dcfce7, transparent 70%), radial-gradient(ellipse 80% 45% at 100% 100%, #dbeafe, transparent 70%), #f0fdf4; }
+        .ora { color: #047857; }
+        .data { color: #0f766e; }
+        .invito { color: #14532d; }
+        .titolo { color: #14532d; }
+        .testo { color: #335e47; }
+        .onda { width: 132px; height: 132px; background: #fff; border: 5px solid #22c55e; box-shadow: 0 8px 24px rgba(34,197,94,.18); animation: pulsaG 2.2s infinite; }
+        @keyframes pulsaG { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.45); } 70% { box-shadow: 0 0 0 30px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+        .btn-pin { background: #2563eb; color: #fff; border: 0; box-shadow: 0 8px 20px rgba(37,99,235,.28); }
+        .pied { background: rgba(255,255,255,.85); border-top: 1px solid #bbf7d0; color: #166534; }
+        .btn-picc { color: #15803d; }
+        .nome { color: #14532d; }
+        .scelte .btn { opacity: .5; }
+        .b-e { background: #16a34a; box-shadow: 0 10px 24px rgba(22,163,74,.3); }
+        .b-u { background: #dc2626; box-shadow: 0 10px 24px rgba(220,38,38,.28); }
+        .scelte .btn.sugg { opacity: 1; box-shadow: 0 0 0 4px #1e3a8a, 0 12px 28px rgba(30,58,138,.25); }
+        .annulla { background: #fff; border: 1px solid #86efac; color: #166534; }
+        .ok { background: #16a34a; } .ko { background: #dc2626; } .avv { background: #ea580c; }
+        .ok, .ko, .avv { color: #fff; }
+        .esito-sub { color: #fff; }
+        .foto-chi { background-color: #fff; border-color: #22c55e; color: #15803d; box-shadow: 0 10px 26px rgba(20,83,45,.18); }
+        .ok .foto-chi, .ko .foto-chi, .avv .foto-chi { border-color: #fff; }
+        .griglia-nomi button { background: #fff; color: #14532d; border: 1px solid #bbf7d0; }
+        input.campo { background: #fff; color: #14532d; border: 1px solid #86efac; }
+        .codice { color: #1d4ed8; }
+        .avviso-nfc { background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa; }
+    </style>
+</head>
+<body>
+
+<!-- 1. dispositivo da autorizzare -->
+<div class="schermo" id="sReg">
+    <div class="titolo">⏱️ Timbratrice — primo avvio</div>
+    <div class="testo">Questo telefono deve essere autorizzato dall'Amministrazione prima di registrare le timbrature.</div>
+    <input class="campo" id="nomeDisp" value="Timbratrice ingresso" maxlength="40" aria-label="Nome del dispositivo">
+    <button class="btn btn-pin" id="bRichiedi">📨 Chiedi l'autorizzazione</button>
+</div>
+<div class="schermo" id="sAttesa">
+    <div class="titolo">⏳ In attesa di autorizzazione</div>
+    <div class="testo">Nel gestionale (desktop) apri <b>Timbrature → Dispositivi</b> e premi «Autorizza» accanto a questo codice:</div>
+    <div class="codice" id="codDisp"></div>
+    <div class="testo" style="font-size:14px;color:#4d7c62;">La pagina si sblocca da sola appena autorizzato.</div>
+</div>
+
+<!-- 2. attesa badge -->
+<div class="schermo" id="sAttendi">
+    <div class="ora" id="ora">--:--</div>
+    <div class="data" id="data"></div>
+    <div class="onda"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="6" y="16" width="30" height="40" rx="5"/><circle cx="21" cy="30" r="5"/><path d="M13 47c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M44 24a12 12 0 0 1 0 16"/><path d="M50 18a20 20 0 0 1 0 28"/><path d="M56 12a28 28 0 0 1 0 40"/></svg></div>
+    <div class="invito">Avvicina il badge</div>
+    <div id="nfcAvviso"></div>
+    <div id="avvMancate" style="display:none; margin-top:20px; background:#7f1d1d; color:#fee2e2; border-radius:14px; padding:12px 16px; max-width:620px; text-align:left; font-size:16px; line-height:1.45;"></div>
+    <button class="btn btn-pin" id="bPin">🔢 Ho dimenticato il badge: timbra con il PIN</button>
+</div>
+
+<!-- 3. scelta entrata/uscita -->
+<div class="schermo" id="sScelta">
+    <div class="data" id="scOra"></div>
+    <div class="foto-chi" id="scFoto"></div>
+    <div class="nome" id="scNome"></div>
+    <div class="scelte">
+        <button class="btn b-e" id="bE">➜ ENTRATA<small></small></button>
+        <button class="btn b-u" id="bU">USCITA ⇥<small></small></button>
+    </div>
+    <button class="btn annulla" id="bAnnScelta">Annulla</button>
+</div>
+
+<!-- 4. esito -->
+<div class="schermo" id="sEsito">
+    <div class="foto-chi piccola" id="esFoto"></div>
+    <div class="esito-ico" id="esIco"></div>
+    <div class="esito-tit" id="esTit"></div>
+    <div class="esito-sub" id="esSub"></div>
+</div>
+
+<!-- 5. elenco nomi (PIN e registrazione badge) -->
+<div class="schermo" id="sNomi">
+    <div class="titolo" id="nmTit"></div>
+    <div class="testo" id="nmTesto"></div>
+    <div class="griglia-nomi" id="nmLista"></div>
+    <button class="btn annulla" id="bAnnNomi">Annulla</button>
+</div>
+
+<div class="pied" id="pied" style="display:none;">
+    <span class="stato-rete"><span class="pallino" id="pRete"></span><span id="tRete">In linea</span><span id="tCoda"></span></span>
+    <span id="tDisp"></span>
+    <span id="tNfc"></span>
+    <button class="btn btn-picc" id="bImp" title="Registra badge (Amministrazione)">⚙️</button>
+</div>
+
+<!-- lettore badge spento: copre la schermata finché non si attiva -->
+<div id="nfcVelo" style="display:none; position:fixed; inset:0; z-index:50; background:rgba(15,23,42,.97); flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px;">
+    <div style="font-size:70px;">📵</div>
+    <div class="titolo" style="margin-top:8px;">Lettore dei badge spento</div>
+    <div class="testo" id="nfcVeloTesto" style="margin-top:12px;"></div>
+    <button class="btn" id="bNfcVelo" style="margin-top:26px; background:#22d3ee; color:#0f172a; font-size:24px; padding:22px 30px;"><svg viewBox="0 0 64 64" width="28" height="28" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="6" y="16" width="30" height="40" rx="5"/><circle cx="21" cy="30" r="5"/><path d="M13 47c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M44 24a12 12 0 0 1 0 16"/><path d="M50 18a20 20 0 0 1 0 28"/><path d="M56 12a28 28 0 0 1 0 40"/></svg> TOCCA QUI per attivare il lettore</button>
+    <button class="btn annulla" id="bNfcPin" style="margin-top:18px;">Timbra con il PIN</button>
+</div>
+
+<!-- installazione come app (modalità chiosco) -->
+<div id="kInstalla" style="display:none; position:fixed; top:0; left:0; right:0; z-index:60; background:#0e7490; color:#fff; padding:12px 14px; font-size:16px; align-items:center; gap:10px; justify-content:space-between;">
+    <span>📲 Installa la timbratrice come app a schermo intero</span>
+    <span style="display:flex;gap:8px;"><button class="btn" id="kSi" style="background:#fff;color:#0e7490;padding:10px 16px;font-size:16px;">Installa</button><button class="btn" id="kNo" style="background:transparent;color:#fff;font-size:20px;padding:6px 10px;">✕</button></span>
+</div>
+
+<script>
+/* App Firebase con NOME PROPRIO: la sessione anonima della timbratrice resta separata da quella del gestionale
+   (con l'app predefinita l'accesso anonimo sostituiva l'accesso con PIN negli altri tabs dello stesso sito). */
+window.APP_TIMBR = firebase.initializeApp({
+    apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+    authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+    databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId: "residenza-ponte-d-oro",
+    storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+    messagingSenderId: "646708586773",
+    appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+}, 'timbratrice');
+(function () {
+    'use strict';
+    const TC = window.TimbratureCore;
+    const APP = window.APP_TIMBR, db = APP.database();
+    const $ = id => document.getElementById(id);
+    const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const CODA = 'pd_timbr_coda';
+    let uid = null, disp = null, anagrafica = {}, timbrature = [], offset = 0, online = true;
+    let attuale = null, timerRitorno = null, modo = 'normale', adminApp = null, badgeDaRegistrare = null;
+
+    /* ---------- schermate ---------- */
+    function mostra(id) { if (id === 'sAttendi' && !lettore && typeof avviaNfc === 'function') setTimeout(() => avviaNfc(false), 0); document.querySelectorAll('.schermo').forEach(s => s.classList.toggle('on', s.id === id)); $('pied').style.display = ['sAttendi', 'sScelta', 'sEsito', 'sNomi'].includes(id) ? 'flex' : 'none'; }
+    function aHome(ms) { clearTimeout(timerRitorno); timerRitorno = setTimeout(() => { attuale = null; if (modo !== 'registra') mostra('sAttendi'); }, ms); }
+    let fotoEsito = null;
+    function esito(tipo, ico, tit, sub, ms, tipoSuono) {
+        mettiFoto($('esFoto'), fotoEsito); $('esIco').style.fontSize = fotoEsito ? '54px' : ''; fotoEsito = null;
+        $('sEsito').className = 'schermo on ' + tipo; $('esIco').textContent = ico; $('esTit').textContent = tit; $('esSub').innerHTML = sub || '';
+        mostra('sEsito'); $('sEsito').classList.add(tipo); suono(tipoSuono || (tipo === 'ok' ? 'ok' : tipo === 'avv' ? 'avviso' : 'errore')); aHome(ms || 4000);
+    }
+    /* ---------- segnali acustici ----------
+       entrata: due note che salgono · uscita: due note che scendono · avviso (già timbrato, badge sconosciuto): due bip medi
+       errore (timbratura NON registrata): tre bip gravi lunghi. Nell'app Android suona il telefono (volume sveglia). */
+    const MELODIE = {
+        entrata: [[660, .12], [0, .05], [990, .22]],
+        uscita: [[990, .12], [0, .05], [660, .22]],
+        ok: [[880, .18]],
+        lettura: [[1320, .09]],
+        avviso: [[520, .15], [0, .08], [520, .15]],
+        errore: [[220, .35], [0, .12], [220, .35], [0, .12], [220, .5]],
+        mancata: [[950, .2], [700, .2], [950, .2], [700, .2], [950, .2], [700, .35]]
+    };
+    let ctxAudio = null;
+    function sbloccaAudio() { try { const A = window.AudioContext || window.webkitAudioContext; if (!ctxAudio && A) ctxAudio = new A(); if (ctxAudio && ctxAudio.state === 'suspended') ctxAudio.resume(); } catch (e) { } }
+    document.addEventListener('pointerdown', sbloccaAudio, { passive: true });
+    function suono(tipo) {
+        try { navigator.vibrate && navigator.vibrate(tipo === 'errore' ? [300, 100, 300, 100, 400] : tipo === 'avviso' ? [80, 60, 80] : 150); } catch (e) { }
+        try { if (window.TimbratriceNativa && window.TimbratriceNativa.suona) { window.TimbratriceNativa.suona(tipo); return; } } catch (e) { }
+        try {
+            sbloccaAudio(); if (!ctxAudio) return;
+            let t = ctxAudio.currentTime + .02;
+            (MELODIE[tipo] || MELODIE.ok).forEach(([f, d]) => {
+                if (f) { const o = ctxAudio.createOscillator(), g = ctxAudio.createGain(); o.type = tipo === 'errore' ? 'square' : 'sine'; o.frequency.value = f;
+                    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(tipo === 'errore' ? .25 : .35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+                    o.connect(g); g.connect(ctxAudio.destination); o.start(t); o.stop(t + d + .02); }
+                t += d;
+            });
+        } catch (e) { }
+    }
+
+    /* voce: «Buon lavoro» / «Buon riposo». Nell'app parla il telefono (sintesi vocale italiana, volume sveglia); nel browser la sintesi vocale del browser, se c'è. */
+    function parla(testo) {
+        try { if (window.TimbratriceNativa && window.TimbratriceNativa.parla) { window.TimbratriceNativa.parla(testo); return; } } catch (e) { }
+        try { if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(testo); u.lang = 'it-IT'; u.rate = 1; speechSynthesis.cancel(); speechSynthesis.speak(u); } } catch (e) { }
+    }
+
+    /* ---------- orologio (ora del server) ---------- */
+    const adesso = () => Date.now() + offset;
+    function orologio() {
+        const d = new Date(adesso());
+        $('ora').textContent = TC.hhmm(+d);
+        $('data').textContent = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    setInterval(orologio, 1000); orologio();
+    db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; orologio(); });
+    db.ref('.info/connected').on('value', s => { online = !!s.val(); $('pRete').classList.toggle('off', !online); $('tRete').textContent = online ? 'In linea' : 'Senza rete: le timbrature partono appena torna'; if (online) svuotaCoda(); });
+
+    /* ---------- modalità chiosco: app installata a schermo intero, tasto Indietro neutralizzato, riavvio notturno ---------- */
+    const NATIVA = (() => { try { return window.TimbratriceNativa ? JSON.parse(window.TimbratriceNativa.info()) : null; } catch (e) { return null; } })();
+    const comeApp = () => !!NATIVA || window.matchMedia('(display-mode: fullscreen)').matches || window.matchMedia('(display-mode: standalone)').matches || /[?&]app=1/.test(location.search);
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(reg => { const attiva = () => { if (reg.waiting) reg.waiting.postMessage('AGGIORNA'); }; attiva(); reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') attiva(); }); }); }).catch(() => { });
+    let promptInstall = null;
+    window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault(); promptInstall = e;
+        if (!comeApp()) $('kInstalla').style.display = 'flex';
+    });
+    $('kSi').onclick = async () => { if (!promptInstall) return; promptInstall.prompt(); try { await promptInstall.userChoice; } catch (x) { } promptInstall = null; $('kInstalla').style.display = 'none'; };
+    $('kNo').onclick = () => { $('kInstalla').style.display = 'none'; };
+    window.addEventListener('appinstalled', () => { $('kInstalla').style.display = 'none'; });
+    // il tasto Indietro non fa uscire dalla timbratrice
+    try { history.pushState({ k: 1 }, ''); window.addEventListener('popstate', () => { history.pushState({ k: 1 }, ''); if (attuale || $('sNomi').classList.contains('on')) { attuale = null; esciRegistrazione(); } }); } catch (e) { }
+    // aperta nel browser (non come app): al primo tocco va a schermo intero
+    document.addEventListener('click', () => { if (!comeApp() && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { }); }, { once: false, passive: true });
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    // ogni notte alle 3:30 si ricarica (aggiornamenti, memoria pulita), solo se è ferma sulla schermata d'attesa e non ha timbrature da inviare
+    setInterval(() => {
+        const d = new Date();
+        if (d.getHours() === 3 && d.getMinutes() === 30 && $('sAttendi').classList.contains('on') && !leggiCoda().length && online) location.reload();
+    }, 50000);
+
+    /* ---------- schermo sempre acceso ---------- */
+    let wl = null;
+    async function tieniAcceso() { try { if ('wakeLock' in navigator && !wl) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { } }
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { tieniAcceso(); avviaNfc(false); } });
+    document.addEventListener('click', tieniAcceso);
+
+    /* ---------- coda locale: nessuna timbratura si perde anche senza rete o se la pagina si ricarica ---------- */
+    const leggiCoda = () => { try { return JSON.parse(localStorage.getItem(CODA) || '[]'); } catch (e) { return []; } };
+    const scriviCoda = l => { try { localStorage.setItem(CODA, JSON.stringify(l)); } catch (e) { } $('tCoda').textContent = l.length ? ` · ${l.length} da inviare` : ''; };
+    let invio = false;
+    async function svuotaCoda() {
+        if (invio || !disp || !disp.autorizzato) return; invio = true;
+        try {
+            for (const r of leggiCoda()) {
+                try { await db.ref('timbrature/' + r.id).set(Object.assign({}, r, { ts: firebase.database.ServerValue.TIMESTAMP })); }
+                catch (e) { const s = await db.ref('timbrature/' + r.id).once('value').catch(() => null); if (!(s && s.exists())) continue; }
+                scriviCoda(leggiCoda().filter(x => x.id !== r.id));
+            }
+        } finally { invio = false; }
+    }
+    setInterval(svuotaCoda, 30000);
+
+    /* ---------- accesso del dispositivo ---------- */
+    APP.auth().onAuthStateChanged(u => {
+        if (!u) { APP.auth().signInAnonymously().catch(e => esito('ko', '⚠️', 'Accesso non riuscito', E(e.message || e), 600000)); return; }
+        uid = u.uid; $('codDisp').textContent = uid.slice(0, 6).toUpperCase();
+        db.ref('timbrature_dispositivi/' + uid).on('value', s => {
+            disp = s.val();
+            if (!disp) return mostra('sReg');
+            if (!disp.autorizzato) return mostra('sAttesa');
+            $('tDisp').textContent = disp.nome || '';
+            avvia();
+        }, () => mostra('sReg'));
+    });
+    $('bRichiedi').onclick = () => {
+        const nome = $('nomeDisp').value.trim() || 'Timbratrice';
+        db.ref('timbrature_dispositivi/' + uid).set({ nome, richiesto_il: firebase.database.ServerValue.TIMESTAMP, autorizzato: false, browser: navigator.userAgent.slice(0, 160) })
+            .catch(e => alert('Richiesta non riuscita: ' + (e.message || e) + '\n(Sono state pubblicate le nuove regole del database?)'));
+    };
+
+    let avviato = false;
+    function avvia() {
+        if (avviato) { if (!attuale && modo === 'normale' && !$('sEsito').classList.contains('on')) mostra('sAttendi'); return; }
+        avviato = true; mostra('sAttendi'); tieniAcceso(); scriviCoda(leggiCoda()); svuotaCoda();
+        db.ref('timbrature_anagrafica').on('value', s => { anagrafica = s.val() || {}; });
+        db.ref('timbrature').orderByKey().limitToLast(600).on('value', s => { timbrature = TC.elenco(s.val()); controllaMancate(); });
+        ascoltaTurni();
+        avviaNfc(false);
+    }
+
+    /* ---------- lettore NFC (Chrome per Android) ---------- */
+    let lettore = null, ultimoBadge = { k: '', t: 0 };
+    /* Se il lettore della pagina NON è attivo, il badge viene preso da Android ("Nuovo tag acquisito / tag vuoto").
+       Per questo, finché il lettore non è attivo, copro la schermata con un pulsante grande per attivarlo. */
+    function statoNfc(attivo, html) {
+        $('tNfc').innerHTML = attivo ? '<svg viewBox="0 0 64 64" width="16" height="16" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="6" y="16" width="30" height="40" rx="5"/><circle cx="21" cy="30" r="5"/><path d="M13 47c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M44 24a12 12 0 0 1 0 16"/><path d="M50 18a20 20 0 0 1 0 28"/><path d="M56 12a28 28 0 0 1 0 40"/></svg> lettore badge attivo' : '<span style="color:#f87171">📵 lettore badge spento</span>';
+        const v = $('nfcVelo');
+        if (attivo) { v.style.display = 'none'; return; }
+        $('nfcVeloTesto').innerHTML = html;
+        v.style.display = (disp && disp.autorizzato) ? 'flex' : 'none';
+    }
+    async function avviaNfc(daGesto) {
+        if (NATIVA) {
+            const st = (() => { try { return JSON.parse(window.TimbratriceNativa.info()); } catch (e) { return NATIVA; } })();
+            if (!st.nfc) { statoNfc(false, 'Questo telefono non ha il lettore NFC: si timbra con il PIN.'); $('bNfcVelo').style.display = 'none'; return; }
+            if (!st.nfcAttivo) { statoNfc(false, '<b>L\'NFC del telefono è spento.</b><br>L\'Amministrazione deve riattivarlo: angolo in alto a sinistra premuto 5 secondi → PIN → Impostazioni del telefono → NFC.'); $('bNfcVelo').style.display = 'none'; return; }
+            $('bNfcVelo').style.display = ''; statoNfc(true); $('tNfc').innerHTML = '<svg viewBox="0 0 64 64" width="16" height="16" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="6" y="16" width="30" height="40" rx="5"/><circle cx="21" cy="30" r="5"/><path d="M13 47c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M44 24a12 12 0 0 1 0 16"/><path d="M50 18a20 20 0 0 1 0 28"/><path d="M56 12a28 28 0 0 1 0 40"/></svg> lettore badge attivo' + (st.gestore ? ' · 🔒' : ''); return;
+        }
+        const samsung = /SamsungBrowser/i.test(navigator.userAgent);
+        if (!('NDEFReader' in window)) {
+            statoNfc(false, samsung
+                ? '<b>Stai usando «Samsung Internet»</b>, che non sa leggere i badge.<br>Apri questo indirizzo con <b>Chrome</b> (icona rossa-gialla-verde) e installa la timbratrice da lì.<br><small>' + E(location.href.split('?')[0]) + '</small>'
+                : 'Questo browser non sa leggere i badge NFC.<br>Usa <b>Chrome</b> per Android. Puoi comunque timbrare con il PIN.');
+            $('bNfcVelo').style.display = 'none'; return;
+        }
+        if (lettore) return statoNfc(true);
+        if (!daGesto && navigator.permissions) {
+            try { const st = await navigator.permissions.query({ name: 'nfc' }); if (st.state !== 'granted') { statoNfc(false, testoNfc(st.state === 'denied')); return; } } catch (e) { }
+        }
+        try {
+            const r = new NDEFReader();
+            r.addEventListener('reading', ev => badgeLetto(ev.serialNumber));
+            r.addEventListener('readingerror', () => esito('avv', '⚠️', 'Badge non letto', 'Riavvicinalo e tienilo fermo un secondo.', 2500));
+            await r.scan();
+            lettore = r; statoNfc(true);
+        } catch (e) {
+            lettore = null;
+            const negato = e && e.name === 'NotAllowedError' && daGesto;
+            const spento = e && e.name === 'NotReadableError';
+            statoNfc(false, spento ? '<b>L\'NFC del telefono è spento.</b><br>Impostazioni → Connessioni → attiva <b>NFC e pagamento</b>, poi torna qui e tocca il pulsante.' : testoNfc(negato));
+        }
+    }
+    function testoNfc(negato) {
+        return negato
+            ? '<b>Chrome non ha il permesso di usare l\'NFC.</b><br>Tocca il lucchetto accanto all\'indirizzo (o ⋮ → Info → Impostazioni sito) → <b>NFC → Consenti</b>, poi tocca il pulsante.'
+            : 'Tocca il pulsante e, se Chrome lo chiede, scegli <b>Consenti</b>.<br><small>Finché il lettore è spento, avvicinando un badge Android apre «Nuovo tag acquisito / tag vuoto»: chiudi quella finestra, non serve.</small>';
+    }
+    const anagList = () => Object.entries(anagrafica).map(([id, a]) => Object.assign({ id }, a)).filter(a => a && a.nome && a.attivo !== false);
+    function badgeLetto(serial) {
+        const k = TC.normBadge(serial);
+        if (!k) return esito('avv', '⚠️', 'Badge non leggibile', 'Questo tipo di badge non è supportato: usa badge NFC NTAG213/215.', 3500);
+        const ora = Date.now();
+        if (k === ultimoBadge.k && ora - ultimoBadge.t < 4000) return; // lo stesso badge tenuto appoggiato
+        ultimoBadge = { k, t: ora };
+        suono('lettura'); // bip appena il badge viene letto
+        if (modo === 'registra') return registraBadge(k);
+        if (!disp || !disp.autorizzato) return;
+        const a = anagList().find(x => TC.normBadge(x.badge) === k);
+        if (!a) return esito('avv', '❓', 'Badge non registrato', `Codice del badge: <b style="font-family:monospace">${E(k)}</b><br>Chiedi all'Amministrazione di abbinarlo al tuo nome.`, 7000);
+        scegli(a, 'NFC');
+    }
+
+    /* foto del tesserino: chi è davanti al telefono deve essere la persona della foto */
+    function mettiFoto(el, a) {
+        if (!el) return;
+        if (!a) { el.className = el.className.replace(/\s*vuota/, '') + ' vuota'; return; }
+        el.className = el.className.replace(/\s*vuota/, '');
+        if (a.foto) { el.style.backgroundImage = 'url("' + String(a.foto).replace(/"/g, '%22') + '")'; el.textContent = ''; }
+        else { el.style.backgroundImage = ''; el.textContent = String(a.nome || '?').split(/\s+/).map(x => x[0] || '').slice(0, 2).join('').toUpperCase(); }
+    }
+    /* ---------- timbrature mancanti: chi doveva entrare (turno pubblicato) e non ha timbrato ----------
+       Avviso sulla schermata d'attesa + segnale acustico quando compare (e un promemoria dopo 15 minuti). */
+    let turniCfg = null; const turniMesi = {}; const giaAvvisati = {};
+    function ascoltaTurni() {
+        db.ref('gestionale_db/turni_config/main').on('value', s => { turniCfg = s.val(); controllaMancate(); }, () => { });
+        ascoltaMesi();
+    }
+    const mesiAscoltati = {};
+    function ascoltaMesi() {
+        const d = new Date(adesso()), ym = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0');
+        [ym(new Date(d.getFullYear(), d.getMonth() - 1, 15)), ym(d)].forEach(m => { if (mesiAscoltati[m]) return; mesiAscoltati[m] = 1;
+            db.ref('gestionale_db/turni_mesi/' + m).on('value', s => { turniMesi[m] = s.val(); controllaMancate(); }, () => { }); });
+    }
+    function controllaMancate() {
+        if (!turniCfg || !window.TimbratureCore || !TC.mancanti) return;
+        const nomi = {}; anagList().forEach(a => nomi[a.id] = a.nome);
+        const L = TC.mancanti({ cfgRaw: turniCfg, mesi: turniMesi, timbrature: timbrature.concat(leggiCoda()), adesso: adesso(), nomi }).filter(x => x.tipo === 'entrata');
+        const box = $('avvMancate');
+        if (!L.length) { box.style.display = 'none'; return; }
+        box.style.display = 'block';
+        box.innerHTML = '<b>⚠️ Manca la timbratura di entrata:</b><br>' + L.map(x => `• ${E(x.nome)} — turno ${E(x.sigla)} dalle ${TC.hhmm(x.inizioMs)} (${x.ritardoMin} min fa)`).join('<br>');
+        let suona = false;
+        L.forEach(x => { const k = x.opId + '|' + x.inizioMs, g = giaAvvisati[k] || 0;
+            if (g === 0) { giaAvvisati[k] = 1; suona = true; } else if (g === 1 && x.ritardoMin >= 30) { giaAvvisati[k] = 2; suona = true; } });
+        if (suona && $('sAttendi').classList.contains('on')) suono('mancata');
+    }
+    setInterval(() => { if (turniCfg) ascoltaMesi(); controllaMancate(); }, 60000);
+
+    /* ---------- app Android (TimbratriceNativa): badge letti dal telefono, stato, uscita con PIN ---------- */
+    window.badgeNativo = codice => { if (disp && disp.autorizzato) badgeLetto(codice); else if (modo === 'registra') badgeLetto(codice); };
+    window.statoNativo = () => { if (NATIVA && avviato) avviaNfc(false); };
+    window.uscitaAmministrazione = () => {
+        const l = anagList().filter(a => a.gestione && a.email).sort((x, y) => x.nome.localeCompare(y.nome));
+        if (!l.length) { alert('Nessun profilo di Amministrazione con accesso personale: usa il PIN di emergenza.'); return; }
+        elencoNomi('Uscita dalla timbratrice', 'Solo per l\'Amministrazione: scegli il tuo nome e conferma con il tuo PIN.', l, async a => {
+            clearTimeout(timerRitorno);
+            let sec = null;
+            const pin = await PinUI.chiedi({ titolo: a.nome, testo: 'PIN dell\'Amministrazione', verifica: async p => { sec = await verificaPin(a, p); } });
+            if (sec) { try { await sec.auth().signOut(); await sec.delete(); } catch (e) { } }
+            mostra('sAttendi');
+            if (pin && sec && window.TimbratriceNativa) window.TimbratriceNativa.esciDalChiosco();
+        });
+    };
+
+    /* ---------- scelta ENTRATA / USCITA ---------- */
+    function scegli(a, metodo) {
+        attuale = { a, metodo };
+        const p = TC.proposta(timbrature, a.id, adesso()), u = TC.ultima(timbrature, a.id);
+        mettiFoto($('scFoto'), a);
+        $('scNome').textContent = a.nome; $('scOra').textContent = 'Ore ' + TC.hhmm(adesso());
+        $('bE').classList.toggle('sugg', p === 'E'); $('bU').classList.toggle('sugg', p === 'U');
+        $('bE').querySelector('small').textContent = p === 'E' ? 'consigliato' : '';
+        $('bU').querySelector('small').textContent = p === 'U' && u ? 'sei entrato/a alle ' + TC.hhmm(TC.oraDi(u)) : (p === 'U' ? 'consigliato' : '');
+        mostra('sScelta'); aHome(15000);
+    }
+    $('bE').onclick = () => timbra('E');
+    $('bU').onclick = () => timbra('U');
+    $('bAnnScelta').onclick = () => { attuale = null; mostra('sAttendi'); };
+
+    async function timbra(tipo) {
+        if (!attuale) return; const { a, metodo } = attuale; attuale = null; clearTimeout(timerRitorno);
+        const u = TC.ultima(timbrature.concat(leggiCoda()), a.id), now = adesso();
+        fotoEsito = a;
+        if (u && u.tipo === tipo && now - TC.oraDi(u) < 3 * 60000) return esito('avv', '✋', `${tipo === 'E' ? 'Entrata' : 'Uscita'} già registrata`, `${E(a.nome)}, hai già timbrato alle ${TC.hhmm(TC.oraDi(u))}.`, 4500);
+        const id = String(Date.now()) + String(Math.floor(Math.random() * 900) + 100);
+        const r = { id, operatore_id: String(a.id), nome: a.nome, tipo, ts_dispositivo: Date.now(), dispositivo: uid, dispositivo_nome: (disp && disp.nome) || '', metodo };
+        scriviCoda(leggiCoda().concat([r]));
+        timbrature.push(Object.assign({ ts: now }, r));
+        esito('ok', tipo === 'E' ? '✅' : '👋', `${tipo === 'E' ? 'ENTRATA' : 'USCITA'} ${TC.hhmm(now)}`, `${E(a.nome)} — ${tipo === 'E' ? 'buon lavoro!' : 'buon riposo!'}${online ? '' : '<br><small>Senza rete: verrà inviata appena torna la connessione.</small>'}`, 3500, tipo === 'E' ? 'entrata' : 'uscita');
+        setTimeout(() => parla(tipo === 'E' ? 'Buon lavoro' : 'Buon riposo'), 600);
+        try { await db.ref('timbrature/' + id).set(Object.assign({}, r, { ts: firebase.database.ServerValue.TIMESTAMP })); scriviCoda(leggiCoda().filter(x => x.id !== id)); }
+        catch (e) { if (online) esito('ko', '⚠️', 'Timbratura non salvata', 'Riprovo da solo. Se continua, avvisa l\'Amministrazione: ' + E(e.code || e.message || e), 6000); }
+    }
+
+    /* ---------- PIN (badge dimenticato) ---------- */
+    async function verificaPin(a, pin) {
+        const email = String(a.email || '').trim().toLowerCase();
+        const sec = firebase.initializeApp(APP.options, 'pin' + Date.now());
+        try {
+            const c = await sec.auth().signInWithEmailAndPassword(email, 'PdO-' + pin + '-' + email);
+            if (a.auth_uid && c.user.uid !== a.auth_uid) throw { message: 'Questo PIN non appartiene a ' + a.nome + '.' };
+            return sec;
+        } catch (e) {
+            try { await sec.delete(); } catch (x) { }
+            const c = String(e && e.code || '');
+            throw { message: /wrong-password|invalid-credential|user-not-found|invalid-login/.test(c) ? 'PIN non corretto.' : /too-many/.test(c) ? 'Troppi tentativi: riprova tra qualche minuto.' : /network/.test(c) ? 'Senza rete il PIN non si può verificare: usa il badge.' : (e.message || 'PIN non verificato.') };
+        }
+    }
+    function elencoNomi(titolo, testo, lista, cb) {
+        $('nmTit').textContent = titolo; $('nmTesto').innerHTML = testo;
+        $('nmLista').innerHTML = lista.length ? lista.map((a, i) => `<button data-i="${i}">${E(a.nome)}</button>`).join('') : '<div class="testo">Nessun nome disponibile.</div>';
+        $('nmLista').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) cb(lista[+b.dataset.i]); };
+        mostra('sNomi'); aHome(60000);
+    }
+    $('bAnnNomi').onclick = () => esciRegistrazione();
+    $('bNfcVelo').onclick = () => avviaNfc(true);
+    $('bNfcPin').onclick = () => { $('nfcVelo').style.display = 'none'; $('bPin').click(); };
+    $('bPin').onclick = () => {
+        const l = anagList().filter(a => a.email).sort((x, y) => x.nome.localeCompare(y.nome));
+        elencoNomi('Chi sei?', 'Tocca il tuo nome e inserisci il tuo PIN personale (lo stesso del gestionale).', l, async a => {
+            clearTimeout(timerRitorno);
+            let ok = false;
+            const pin = await PinUI.chiedi({ titolo: a.nome, testo: 'Inserisci il tuo PIN personale', verifica: async p => { const s = await verificaPin(a, p); ok = true; try { await s.auth().signOut(); await s.delete(); } catch (e) { } } });
+            if (pin && ok) scegli(a, 'PIN'); else mostra('sAttendi');
+        });
+    };
+
+    /* ---------- registrazione badge (solo Amministrazione, con il suo PIN) ---------- */
+    async function esciRegistrazione() {
+        modo = 'normale'; badgeDaRegistrare = null;
+        if (adminApp) { try { await adminApp.auth().signOut(); await adminApp.delete(); } catch (e) { } adminApp = null; }
+        mostra('sAttendi');
+    }
+    $('bImp').onclick = () => {
+        const l = anagList().filter(a => a.gestione && a.email).sort((x, y) => x.nome.localeCompare(y.nome));
+        elencoNomi('Registra badge', 'Solo per l\'Amministrazione: scegli il tuo nome e conferma con il tuo PIN.', l, async a => {
+            clearTimeout(timerRitorno);
+            let sec = null;
+            const pin = await PinUI.chiedi({ titolo: a.nome, testo: 'PIN dell\'Amministrazione', verifica: async p => { sec = await verificaPin(a, p); } });
+            if (!pin || !sec) return esciRegistrazione();
+            adminApp = sec; modo = 'registra';
+            const dip = anagList().sort((x, y) => x.nome.localeCompare(y.nome));
+            elencoNomi('A chi dai il badge?', 'Tocca il dipendente, poi avvicina il suo badge. I nomi con ✔ hanno già un badge (verrà sostituito).', dip.map(d => Object.assign({}, d, { nome: (d.badge ? '✔ ' : '') + d.nome, _nome: d.nome })), d => {
+                badgeDaRegistrare = d;
+                $('nmTit').textContent = 'Avvicina il badge di ' + d._nome; $('nmTesto').innerHTML = '<div class="onda" style="margin-top:10px"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:middle"><rect x="6" y="16" width="30" height="40" rx="5"/><circle cx="21" cy="30" r="5"/><path d="M13 47c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M44 24a12 12 0 0 1 0 16"/><path d="M50 18a20 20 0 0 1 0 28"/><path d="M56 12a28 28 0 0 1 0 40"/></svg></div>'; $('nmLista').innerHTML = '';
+                aHome(60000);
+            });
+        });
+    };
+    async function registraBadge(k) {
+        if (!badgeDaRegistrare || !adminApp) return esito('avv', 'ℹ️', 'Scegli prima il dipendente', '', 2500);
+        const altro = anagList().find(x => TC.normBadge(x.badge) === k && String(x.id) !== String(badgeDaRegistrare.id));
+        if (altro) { await esciRegistrazione(); return esito('ko', '⛔', 'Badge già usato', `Questo badge è di ${E(altro.nome)}. Toglilo prima dalla pagina Timbrature del gestionale.`, 5000); }
+        try {
+            await adminApp.database().ref('timbrature_anagrafica/' + badgeDaRegistrare.id).update({ badge: k, badge_registrato_il: firebase.database.ServerValue.TIMESTAMP });
+            const nome = badgeDaRegistrare._nome; await esciRegistrazione();
+            esito('ok', '🪪', 'Badge registrato', `${E(nome)} può timbrare con questo badge.`, 4000);
+        } catch (e) { await esciRegistrazione(); esito('ko', '⚠️', 'Registrazione non riuscita', E(e.message || e), 6000); }
+    }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy – Manuale e Registri - Residenza Ponte D'Oro</title>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="privacy_c1.js"></script>
+    <script src="privacy_c2.js"></script>
+    <script src="privacy_c3.js"></script>
+    <script src="privacy_core.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f4f6f9; color: #1e293b; }
+        .wrap { max-width: 1280px; margin: 0 auto; padding: 18px; }
+        .head { background: #fff; border-radius: 8px; padding: 14px 18px; box-shadow: 0 2px 10px rgba(0,0,0,.05); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+        .head h2 { margin: 0; font-size: 20px; } .head small { color: #64748b; }
+        .btn { padding: 8px 14px; border: 0; border-radius: 5px; cursor: pointer; font-weight: 700; color: #fff; font-size: 13px; text-decoration: none; display: inline-block; background: #475569; }
+        .btn:disabled { opacity: .45; cursor: not-allowed; }
+        .btn-teal { background: #0f766e; } .btn-red { background: #dc2626; } .btn-blue { background: #0369a1; } .btn-amber { background: #d97706; } .btn-dark { background: #334155; } .btn-sm { padding: 5px 9px; font-size: 12px; }
+        .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+        .tab { background: #e2e8f0; border: 0; border-radius: 6px 6px 0 0; padding: 9px 13px; font-weight: 700; font-size: 13px; cursor: pointer; color: #334155; }
+        .tab.on { background: #0f766e; color: #fff; }
+        .panel { display: none; background: #fff; border-radius: 8px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+        .panel.on { display: block; }
+        .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .kpi { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; background: #f8fafc; }
+        .kpi small { color: #64748b; display: block; } .kpi b { font-size: 28px; }
+        .chk { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; padding: 9px 10px; border-bottom: 1px solid #eef2f6; font-size: 13px; }
+        .chk .t { font-weight: 600; } .chk small { color: #64748b; display: block; font-weight: 400; }
+        .chip { display: inline-block; border-radius: 6px; padding: 3px 9px; font-size: 12px; font-weight: 700; text-align: center; }
+        .s-ok { background: #dcfce7; color: #166534; } .s-warn { background: #fef3c7; color: #92400e; } .s-ko { background: #fee2e2; color: #991b1b; }
+        table.reg { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.reg th, table.reg td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
+        table.reg th { background: #eaf2f1; }
+        .box { background: #f8fafc; border-left: 4px solid #0e7490; padding: 12px 16px; border-radius: 5px; margin: 12px 0; font-size: 13px; }
+        .box.warn { border-left-color: #d97706; background: #fffbeb; } .box.err { border-left-color: #dc2626; background: #fef2f2; }
+        .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+        label.f { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 3px; }
+        input[type=text], input[type=date], input[type=number], input[type=datetime-local], select, textarea { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #cbd5e1; border-radius: 5px; font: inherit; font-size: 13px; }
+        textarea { min-height: 70px; }
+        h3.g { margin: 18px 0 8px; color: #0f4c4a; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; font-size: 15px; }
+        .lay { display: grid; grid-template-columns: 270px 1fr; gap: 16px; }
+        .toc button { display: block; width: 100%; text-align: left; background: none; border: 0; border-left: 3px solid transparent; padding: 7px 9px; font-size: 13px; cursor: pointer; color: #334155; border-radius: 0 4px 4px 0; }
+        .toc button:hover { background: #f1f5f9; } .toc button.on { background: #e6f2f1; border-left-color: #0f766e; font-weight: 700; }
+        .viewer { border: 1px solid #e2e8f0; border-radius: 6px; padding: 22px 26px; background: #fff; min-height: 300px; overflow-x: auto; }
+        .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 12px; z-index: 50; }
+        .modal { background: #fff; border-radius: 8px; padding: 20px; width: min(760px, 100%); }
+        .ops { max-height: 180px; overflow: auto; border: 1px solid #cbd5e1; border-radius: 5px; padding: 6px 10px; }
+        .ops label { display: block; font-size: 13px; padding: 2px 0; }
+        #print-root { display: none; }
+        @media (max-width: 860px) { .lay { grid-template-columns: 1fr; } .chk { grid-template-columns: 1fr; } }
+        @media print {
+            body.stampa-doc > *:not(#print-root) { display: none !important; }
+            body.stampa-doc #print-root { display: block !important; }
+            body { background: #fff; } @page { size: A4; margin: 16mm 14mm; }
+        }
+    </style>
+    <style id="css-doc"></style>
+</head>
+<body>
+<div class="wrap">
+    <div class="head">
+        <div>
+            <h2>🛡️ Privacy – Manuale e Registri</h2>
+            <small>Manuale GDPR, allegati, registri e stato di conformità – <span id="top-titolare"></span></small>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-red" onclick="nuovaViolazione(true)">🚨 Segnala incidente privacy</button>
+            <a href="registro_privacy_audit.html" class="btn btn-blue">📝 Registro Audit &amp; Nomine</a>
+            <a href="index.html" class="btn btn-dark">🏛️ Torna al Gestionale</a>
+        </div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <!-- STATO -->
+    <div class="panel" id="p-stato">
+        <div class="kpis" id="kpis"></div>
+        <div class="box warn" id="avviso-regole" style="display:none;"></div>
+        <div id="lista-stato"></div>
+        <div class="box" style="margin-top:16px;">
+            <b>Come usare questa pagina.</b> Il pannello si aggiorna da solo con i dati reali del gestionale (operatori, nomine, ospiti) e con i registri qui sotto. Le voci rosse/gialle compaiono anche come avvisi nella dashboard. Per un controllo ispettivo: stampa il <b>Dossier completo</b> (scheda Manuale), tieni pronti i documenti dell'Allegato P e fai vedere questo pannello.
+        </div>
+    </div>
+
+    <!-- MANUALE -->
+    <div class="panel" id="p-manuale">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button class="btn btn-teal" onclick="stampaDossier('tutto')">🖨️ Stampa dossier completo (manuale + allegati)</button>
+            <button class="btn btn-blue" onclick="stampaDossier('manuale')">🖨️ Solo manuale</button>
+            <button class="btn btn-amber" onclick="esportaWord('tutto')">📄 Esporta in Word (.doc)</button>
+        </div>
+        <div class="lay"><div class="toc" id="toc-manuale"></div><div class="viewer"><div class="doc" id="view-manuale"></div></div></div>
+    </div>
+
+    <!-- ALLEGATI -->
+    <div class="panel" id="p-allegati">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button class="btn btn-teal" onclick="stampaDossier('allegati')">🖨️ Stampa tutti gli allegati</button>
+            <button class="btn btn-amber" onclick="esportaWord('allegati')">📄 Esporta allegati in Word (.doc)</button>
+        </div>
+        <div class="lay"><div class="toc" id="toc-allegati"></div>
+            <div><div style="margin-bottom:8px; display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-teal btn-sm" onclick="stampaCorrente('allegati')">🖨️ Stampa questo allegato</button>
+                <button class="btn btn-amber btn-sm" onclick="esportaCorrente('allegati')">📄 Word</button></div>
+            <div class="viewer"><div class="doc" id="view-allegati"></div></div></div></div>
+    </div>
+
+    <!-- CONFIG -->
+    <div class="panel" id="p-config">
+        <div class="box">Questi dati alimentano tutto il Manuale e gli allegati (i segnaposto <code>{{…}}</code>). Quelli del Titolare sono già precompilati dai documenti del gestionale: <b>controllali</b>. I dati di Reload S.p.A. provengono da fonti pubbliche e restano contrassegnati con † finché non spunti la verifica con visura camerale.</div>
+        <div id="config-note" class="box err" style="display:none;"></div>
+        <div id="form-config"></div>
+        <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-teal" id="btn-salva-config" onclick="salvaConfig()">💾 Salva configurazione</button>
+            <span id="esito-config" style="font-size:13px; align-self:center;"></span>
+        </div>
+    </div>
+
+    <!-- REGISTRI GENERICI -->
+    <div class="panel" id="p-violazioni"></div>
+    <div class="panel" id="p-richieste"></div>
+    <div class="panel" id="p-formazione"></div>
+    <div class="panel" id="p-fornitori"></div>
+    <div class="panel" id="p-verifiche"></div>
+    <div class="panel" id="p-versioni"></div>
+</div>
+
+<div class="modal-bg" id="modal-bg"><div class="modal" id="modal"></div></div>
+<div id="print-root"><div class="doc" id="print-doc"></div></div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+        authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+        databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "residenza-ponte-d-oro",
+        storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+        messagingSenderId: "646708586773",
+        appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const fbDb = firebase.database();
+    const PC = window.PrivacyCore;
+    const esc = PC.esc, fData = PC.itData;
+    document.getElementById('css-doc').textContent = PC.CSS_DOC;
+
+    /* ---------- Stato ---------- */
+    let CFG = {};
+    let REG = { violazioni: [], richieste: [], formazione: [], fornitori: [], verifiche: [], versioni: [] };
+    let DATI = { ospiti: [], operatori: [], nomine: [] };
+    let TAB = 'stato', CAP = 'm1', ALL = 'A';
+    let permessoNegato = false;
+
+    function sessioneOp() { try { const raw = localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+    function isGest() {
+        const ac = (window.AuthCore && AuthCore.corrente && AuthCore.corrente()) || {};
+        if (ac.utente && (ac.utente.gestione === true || ac.utente.gestione === 'true')) return true;
+        const op = ac.operatore || sessioneOp();
+        return !!(op && window.AuthCore && AuthCore.eGestione && AuthCore.eGestione(op.incarico));
+    }
+    function scriviAudit(tipo, dettaglio) {
+        const op = sessioneOp(); const id = Date.now() + Math.floor(Math.random() * 1000);
+        return fbDb.ref('gestionale_db/audit_logs/' + id).set({
+            id: id, timestamp: new Date().toISOString(), operatore_id: op ? op.id : 'NON_ID',
+            operatore_nome: op ? `${op.nome} ${op.cognome || ''} [${op.incarico || '-'}]` : 'Sistema',
+            ospite_id: '-', ospite_nome: 'Generale / Struttura', tipo_operazione: tipo, modulo: 'PRIVACY', dettaglio: dettaglio
+        }).catch(() => {});
+    }
+    function erroreScrittura(e) {
+        const m = String((e && e.message) || e);
+        if (/PERMISSION_DENIED/i.test(m)) { permessoNegato = true; mostraAvvisoRegole(); alert('⚠️ Salvataggio non consentito (PERMISSION_DENIED).\n\nSe hai appena aggiornato il gestionale devi pubblicare le nuove regole del database: Firebase › Realtime Database › Regole ← incolla il file sicurezza/database.rules.json (contiene il nuovo nodo "privacy") › Pubblica.\nSe invece il tuo profilo non è di gestione, questa azione è riservata alla Direzione.'); }
+        else alert('Errore nel salvataggio: ' + m);
+    }
+    function mostraAvvisoRegole() {
+        const b = document.getElementById('avviso-regole'); if (!b) return;
+        b.style.display = 'block';
+        b.innerHTML = '<b>⚠️ Regole del database da aggiornare.</b> Il salvataggio dei registri privacy è stato rifiutato. Pubblica il file <code>sicurezza/database.rules.json</code> in Firebase › Realtime Database › Regole (è stato aggiunto il nodo <code>privacy</code>).';
+    }
+
+    /* ---------- Schede ---------- */
+    const TABS = [
+        ['stato', '✅ Stato di conformità'], ['manuale', '📘 Manuale'], ['allegati', '📎 Allegati'], ['config', '⚙️ Configurazione'],
+        ['violazioni', '🚨 Violazioni'], ['richieste', '📨 Richieste interessati'], ['formazione', '🎓 Formazione'],
+        ['fornitori', '🤝 Fornitori'], ['verifiche', '🔍 Verifiche e riesami'], ['versioni', '🕑 Versioni']
+    ];
+    function costruisciTabs() {
+        document.getElementById('tabs').innerHTML = TABS.map(t => `<button class="tab ${t[0] === TAB ? 'on' : ''}" onclick="vai('${t[0]}')">${t[1]}</button>`).join('');
+    }
+    function vai(t) {
+        TAB = t; history.replaceState(null, '', '#' + t);
+        document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
+        costruisciTabs(); renderTab();
+    }
+    function renderTab() {
+        if (TAB === 'stato') renderStato();
+        else if (TAB === 'manuale') renderManuale();
+        else if (TAB === 'allegati') renderAllegati();
+        else if (TAB === 'config') renderConfig();
+        else renderRegistro(TAB);
+    }
+
+    /* ---------- Stato conformità ---------- */
+    function renderStato() {
+        const r = PC.calcolaConformita(DATI, CFG, REG);
+        const col = r.percentuale >= 80 ? '#16a34a' : (r.percentuale >= 50 ? '#d97706' : '#dc2626');
+        document.getElementById('kpis').innerHTML = `
+          <div class="kpi"><small>Conformità documentata</small><b style="color:${col}">${r.percentuale}%</b></div>
+          <div class="kpi"><small>Voci in regola</small><b style="color:#16a34a">${r.ok}/${r.tot}</b></div>
+          <div class="kpi"><small>Da sistemare (rosso)</small><b style="color:#dc2626">${r.ko}</b></div>
+          <div class="kpi"><small>Da controllare (giallo)</small><b style="color:#d97706">${r.warn}</b></div>`;
+        const ordine = { ko: 0, warn: 1, ok: 2 };
+        const lab = { ok: 'In regola', warn: 'Controllare', ko: 'Da sistemare' };
+        document.getElementById('lista-stato').innerHTML = r.voci.slice().sort((a, b) => ordine[a.stato] - ordine[b.stato]).map(v => `
+          <div class="chk"><span class="chip s-${v.stato}">${lab[v.stato]}</span>
+            <div class="t">${esc(v.titolo)}<small>${esc(v.area)} · ${esc(v.dettaglio)}</small>
+              ${v.voci.length ? `<details><summary style="font-size:12px;cursor:pointer;color:#0369a1;">Elenco (${v.voci.length})</summary><div style="font-size:12px;color:#475569;">${v.voci.slice(0, 40).map(esc).join('<br>')}</div></details>` : ''}
+            </div>
+            <button class="btn btn-sm btn-blue" onclick="${/^ext:/.test(v.tab) ? `window.open('${v.tab.slice(4)}','_blank')` : `vai('${v.tab}')`}">Apri</button></div>`).join('');
+        if (permessoNegato) mostraAvvisoRegole();
+    }
+
+    /* ---------- Manuale / Allegati ---------- */
+    function renderToc(elId, lista, corrente, fn) {
+        document.getElementById(elId).innerHTML = lista.map(s => `<button class="${s.id === corrente ? 'on' : ''}" onclick="${fn}('${s.id}')">${PC.interpola(s.titolo, CFG).replace(/<[^>]+>/g, '')}</button>`).join('');
+    }
+    function renderManuale() {
+        renderToc('toc-manuale', PrivacyDoc.manuale, CAP, 'apriCap');
+        document.getElementById('view-manuale').innerHTML = PC.capitoloHtml(CAP, CFG);
+    }
+    function apriCap(id) { CAP = id; renderManuale(); }
+    function renderAllegati() {
+        renderToc('toc-allegati', PrivacyDoc.allegati, ALL, 'apriAll');
+        document.getElementById('view-allegati').innerHTML = PC.allegatoHtml(ALL, CFG);
+    }
+    function apriAll(id) { ALL = id; renderAllegati(); }
+
+    function stampaHtml(html) {
+        document.getElementById('print-doc').innerHTML = html;
+        document.body.classList.add('stampa-doc');
+        const fine = () => { document.body.classList.remove('stampa-doc'); document.getElementById('print-doc').innerHTML = ''; window.removeEventListener('afterprint', fine); };
+        window.addEventListener('afterprint', fine);
+        setTimeout(() => window.print(), 60);
+    }
+    function stampaDossier(parte) {
+        const html = PC.dossierHtml(CFG, parte).replace(/^<div class="doc">/, '').replace(/<\/div>$/, '');
+        stampaHtml(html); scriviAudit('STAMPA', 'Stampa dossier privacy: ' + parte);
+    }
+    function stampaCorrente(tipo) { stampaHtml(tipo === 'allegati' ? PC.allegatoHtml(ALL, CFG) : PC.capitoloHtml(CAP, CFG)); }
+    function scaricaWord(htmlDoc, nome) {
+        const pagina = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(nome)}</title><style>${PC.CSS_DOC}
+          .sez-doc{page-break-before:always} @page{size:21cm 29.7cm;margin:2cm}</style></head><body>${htmlDoc}</body></html>`;
+        const blob = new Blob(['﻿', pagina], { type: 'application/msword' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome + '.doc';
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    }
+    function esportaWord(parte) { scaricaWord(PC.dossierHtml(CFG, parte), 'Manuale_Privacy_' + parte + '_v' + PC.cfgCompleta(CFG).versione); }
+    function esportaCorrente(tipo) { scaricaWord('<div class="doc">' + (tipo === 'allegati' ? PC.allegatoHtml(ALL, CFG) : PC.capitoloHtml(CAP, CFG)) + '</div>', 'Allegato_' + ALL); }
+
+    /* ---------- Configurazione ---------- */
+    const GRUPPI_CFG = [
+        ['Titolare del trattamento', [['titolare_nome', 'Ragione sociale'], ['titolare_cf', 'C.F. / P.IVA'], ['titolare_sede', 'Sede legale'], ['titolare_pec', 'PEC'], ['titolare_email', 'Email di contatto'], ['titolare_tel', 'Telefono'], ['legale_rappresentante', 'Legale rappresentante (nome e cognome)'], ['struttura', 'Denominazione della struttura'], ['posti', 'Posti autorizzati']]],
+        ['Referente interno privacy', [['referente_nome', 'Nome e cognome'], ['referente_ruolo', 'Ruolo'], ['referente_contatti', 'Contatti']]],
+        ['DPO e amministratori di sistema', [['dpo_stato', 'DPO', 'select', { non_designato: 'Non designato', designato: 'Designato' }], ['dpo_nome', 'Nome / studio del DPO'], ['dpo_contatti', 'Contatti del DPO'], ['dpo_decisione', 'Decisione del Titolare sul DPO', 'select', { da_assumere: 'Da assumere', designare: 'Designare un DPO esterno', non_designare: 'Non designare (motivazione documentata)' }], ['adm_sistema', 'Amministratori di sistema (nomi)']]],
+        ['Appaltatore – Reload S.p.A.', [['reload_nome', 'Ragione sociale'], ['reload_sede', 'Sede legale'], ['reload_cf', 'C.F. / P.IVA'], ['reload_rapp', 'Rappresentante legale e qualifica'], ['reload_pec', 'PEC'], ['reload_contratto_data', 'Data del contratto di appalto', 'date'], ['reload_oggetto', 'Oggetto dell\'appalto', 'textarea']]],
+        ['Sicurezza, conservazione, documento', [['backup_note', 'Backup: frequenza, luogo e responsabile', 'textarea'], ['trasferimenti_frase', 'Frase sui trasferimenti extra-UE (informative)', 'textarea'], ['ret_cartella', 'Conservazione cartella e contratto'], ['ret_contabile', 'Conservazione documenti contabili'], ['clausola_manleva', 'Clausola su manleva (atto art. 28)', 'textarea'], ['versione', 'Versione del Manuale'], ['data_redazione', 'Data di redazione', 'date'], ['revisione_prossima', 'Prossima revisione', 'date']]]
+    ];
+    function renderConfig() {
+        const c = PC.cfgCompleta(CFG), g = isGest();
+        const campo = (def) => {
+            const [k, label, tipo, opz] = def; const val = c[k] == null ? '' : c[k];
+            let inp;
+            if (tipo === 'select') inp = `<select data-cfg="${k}" ${g ? '' : 'disabled'}>${Object.keys(opz).map(o => `<option value="${o}" ${o === val ? 'selected' : ''}>${esc(opz[o])}</option>`).join('')}</select>`;
+            else if (tipo === 'textarea') inp = `<textarea data-cfg="${k}" ${g ? '' : 'disabled'}>${esc(val)}</textarea>`;
+            else inp = `<input type="${tipo === 'date' ? 'date' : 'text'}" data-cfg="${k}" value="${esc(val)}" ${g ? '' : 'disabled'}>`;
+            return `<div><label class="f">${esc(label)}</label>${inp}</div>`;
+        };
+        const ver = `<div class="box warn"><label style="font-size:13px;"><input type="checkbox" data-cfg="reload_verificato" ${c.reload_verificato ? 'checked' : ''} ${g ? '' : 'disabled'}> <b>Dati di Reload verificati con visura camerale</b></label>
+            <div style="font-size:12px;margin-top:4px;">Data verifica: <input type="date" data-cfg="reload_verificato_il" value="${esc(c.reload_verificato_il || '')}" style="width:auto;" ${g ? '' : 'disabled'}> — finché non è spuntata, i dati di Reload compaiono con † nei documenti. Le fonti pubbliche indicano Fabrizio Musumeci come <i>Amministratore Unico</i> (non amministratore delegato) e sede in via di Affogalasino 105, Roma; ricontrolla con la visura.</div></div>`;
+        document.getElementById('form-config').innerHTML = GRUPPI_CFG.map((gr, i) => `<h3 class="g">${gr[0]}</h3><div class="grid2">${gr[1].map(campo).join('')}</div>${i === 3 ? ver : ''}`).join('');
+        document.getElementById('btn-salva-config').disabled = !g;
+        const n = document.getElementById('config-note');
+        n.style.display = g ? 'none' : 'block'; n.textContent = 'La configurazione è modificabile solo dai profili di gestione (Amministrazione, Proprietà, Direzione).';
+    }
+    function salvaConfig() {
+        if (!isGest()) return;
+        const nuovo = Object.assign({}, PC.cfgCompleta(CFG));
+        document.querySelectorAll('[data-cfg]').forEach(el => { nuovo[el.dataset.cfg] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+        if (nuovo.reload_verificato && !nuovo.reload_verificato_il) nuovo.reload_verificato_il = PC.isoOggi();
+        if (!nuovo.reload_verificato) nuovo.reload_verificato_il = '';
+        nuovo.aggiornato_il = new Date().toISOString();
+        fbDb.ref('gestionale_db/privacy/config').set(nuovo).then(() => {
+            CFG = nuovo; scriviAudit('MODIFICA', 'Aggiornata la configurazione del Manuale privacy');
+            document.getElementById('esito-config').textContent = '✅ Salvato ' + new Date().toLocaleTimeString('it-IT');
+            document.getElementById('top-titolare').textContent = nuovo.titolare_nome;
+        }).catch(erroreScrittura);
+    }
+
+    /* ---------- Registri (generici) ---------- */
+    const OPT = (a) => a.reduce((o, x) => { o[x] = x; return o; }, {});
+    const REGISTRI = {
+        violazioni: {
+            titolo: '🚨 Registro delle violazioni dei dati personali (art. 33.5 GDPR)', nodo: 'violazioni', nuovo: 'Registra violazione',
+            nota: 'Il registro è obbligatorio anche per le violazioni <b>non</b> notificate. Entro 72 ore dalla conoscenza va valutata ed eventualmente notificata al Garante (servizio online sul sito garanteprivacy.it). Procedura e matrice di rischio: Allegato H.',
+            campi: [
+                { k: 'conosciuta_il', l: 'Data e ora della conoscenza', t: 'datetime', req: 1 },
+                { k: 'descrizione', l: 'Descrizione dell\'accaduto', t: 'textarea', req: 1 },
+                { k: 'luogo', l: 'Dove / dispositivo / canale coinvolto', t: 'text' },
+                { k: 'dati', l: 'Categorie di dati coinvolti', t: 'text' },
+                { k: 'interessati_n', l: 'N. interessati (anche stimato)', t: 'number' },
+                { k: 'azioni_immediate', l: 'Azioni immediate di contenimento', t: 'textarea' },
+                { k: 'rischio', l: 'Rischio valutato', t: 'select', o: { '': '— da valutare —', basso: 'Basso (solo registrazione)', medio: 'Rischio (notifica al Garante)', elevato: 'Elevato (notifica + comunicazione agli interessati)' }, g: 1 },
+                { k: 'punteggio', l: 'Punteggio matrice (Allegato H)', t: 'number', g: 1 },
+                { k: 'notifica_garante', l: 'Notifica al Garante', t: 'select', o: { '': '—', si: 'Sì, effettuata', no: 'No, non necessaria' }, g: 1 },
+                { k: 'data_notifica', l: 'Data/ora notifica', t: 'date', g: 1 },
+                { k: 'protocollo_garante', l: 'Protocollo notifica', t: 'text', g: 1 },
+                { k: 'comunicazione_interessati', l: 'Comunicazione agli interessati', t: 'select', o: { '': '—', si: 'Sì', no: 'No', non_necessaria: 'Non necessaria' }, g: 1 },
+                { k: 'motivazione', l: 'Motivazione delle decisioni (anche se non notificata)', t: 'textarea', g: 1 },
+                { k: 'azioni_correttive', l: 'Azioni correttive', t: 'textarea', g: 1 },
+                { k: 'stato', l: 'Stato', t: 'select', o: { aperta: 'Aperta', in_valutazione: 'In valutazione', chiusa: 'Chiusa' }, g: 1 }
+            ],
+            colonne: (r) => {
+                const cn = r.conosciuta_il || r.segnalata_il; let scad = '—';
+                if (cn && r.stato !== 'chiusa' && !r.notifica_garante && r.rischio !== 'basso') {
+                    const ore = 72 - (Date.now() - new Date(cn).getTime()) / 3600000;
+                    scad = ore >= 0 ? `<span class="chip ${ore < 24 ? 's-ko' : 's-warn'}">restano ${Math.floor(ore)} h</span>` : `<span class="chip s-ko">scaduta da ${Math.floor(-ore)} h</span>`;
+                }
+                return [cn ? new Date(cn).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' }) : '-', esc(r.descrizione || ''), r.rischio ? esc(r.rischio) : '<i>da valutare</i>',
+                    r.notifica_garante === 'si' ? ('Sì ' + fData(r.data_notifica)) : (r.notifica_garante === 'no' ? 'No' : '—'), scad, esc((r.stato || 'aperta').replace('_', ' '))];
+            },
+            testate: ['Conoscenza', 'Descrizione', 'Rischio', 'Notifica Garante', 'Termine 72 h', 'Stato']
+        },
+        richieste: {
+            titolo: '📨 Registro delle richieste degli interessati (artt. 15–22)', nodo: 'richieste', nuovo: 'Registra richiesta',
+            nota: 'Termine di risposta: <b>1 mese</b> dal ricevimento (prorogabile di 2 mesi se complessa, con comunicazione motivata). Procedura e modulo: Allegato I.',
+            campi: [
+                { k: 'ricevuta_il', l: 'Data di ricevimento', t: 'date', req: 1, def: () => PC.isoOggi() },
+                { k: 'richiedente', l: 'Richiedente', t: 'text', req: 1 },
+                { k: 'ospite_rif', l: 'Ospite a cui si riferisce', t: 'text' },
+                { k: 'diritto', l: 'Diritto esercitato', t: 'select', o: OPT(['Accesso (art. 15)', 'Rettifica (art. 16)', 'Cancellazione (art. 17)', 'Limitazione (art. 18)', 'Portabilità (art. 20)', 'Opposizione (art. 21)', 'Revoca del consenso (art. 7)']) },
+                { k: 'canale', l: 'Canale', t: 'select', o: OPT(['Di persona', 'Email', 'PEC', 'Lettera', 'Telefono']) },
+                { k: 'identita_verificata', l: 'Identità/titolo verificati', t: 'select', o: { no: 'No', si: 'Sì' } },
+                { k: 'scadenza', l: 'Scadenza risposta', t: 'date', auto: (f) => f.ricevuta_il ? PC.aggiungiMesi(f.ricevuta_il, 1) : '' },
+                { k: 'stato', l: 'Stato', t: 'select', o: { aperta: 'Aperta', in_corso: 'In corso', chiusa: 'Chiusa' } },
+                { k: 'esito', l: 'Esito', t: 'select', o: OPT(['', 'Accolta', 'Accolta in parte', 'Respinta (motivata)']) },
+                { k: 'data_risposta', l: 'Data della risposta', t: 'date' },
+                { k: 'note', l: 'Note', t: 'textarea' }
+            ],
+            colonne: (r) => [fData(r.ricevuta_il), esc(r.richiedente || ''), esc(r.diritto || ''), fData(r.scadenza), esc((r.stato || 'aperta').replace('_', ' ')), esc(r.esito || '')],
+            testate: ['Ricevuta', 'Richiedente', 'Diritto', 'Scadenza', 'Stato', 'Esito']
+        },
+        formazione: {
+            titolo: '🎓 Registro della formazione privacy', nodo: 'formazione', nuovo: 'Registra sessione di formazione',
+            nota: 'Formazione prima dell\'attivazione dell\'account e almeno una volta l\'anno (Allegato N). Seleziona i partecipanti: il pannello di conformità controlla chi non è stato formato negli ultimi 12 mesi.',
+            campi: [
+                { k: 'data', l: 'Data', t: 'date', req: 1, def: () => PC.isoOggi() },
+                { k: 'durata_ore', l: 'Durata (ore)', t: 'number' },
+                { k: 'docente', l: 'Docente / ente', t: 'text' },
+                { k: 'argomenti', l: 'Argomenti', t: 'textarea' },
+                { k: 'partecipanti', l: 'Partecipanti', t: 'operatori' },
+                { k: 'note', l: 'Note (es. verbale firmato archiviato)', t: 'textarea' }
+            ],
+            colonne: (r) => [fData(r.data), esc(r.docente || ''), esc(r.argomenti || ''), String(PC.arr(r.partecipanti).length), esc(r.durata_ore || '')],
+            testate: ['Data', 'Docente', 'Argomenti', 'Partecipanti', 'Ore']
+        },
+        fornitori: {
+            titolo: '🤝 Registro dei fornitori e dei responsabili del trattamento', nodo: 'fornitori', nuovo: 'Aggiungi fornitore',
+            nota: 'Ogni fornitore che accede a dati personali va qui, con il contratto/DPA. Per <b>Reload S.p.A.</b> lo stato «firmato» richiede l\'atto dell\'Allegato F sottoscritto.',
+            campi: [
+                { k: 'nome', l: 'Fornitore', t: 'text', req: 1 },
+                { k: 'servizio', l: 'Servizio', t: 'text' },
+                { k: 'ruolo', l: 'Ruolo privacy', t: 'select', o: OPT(['Responsabile (art. 28)', 'Sub-responsabile', 'Titolare autonomo', 'Contitolare (art. 26)', 'Destinatario']) },
+                { k: 'dati', l: 'Dati trattati', t: 'text' },
+                { k: 'paese', l: 'Sede / Paese del trattamento', t: 'text' },
+                { k: 'dpa_stato', l: 'Contratto / DPA', t: 'select', o: OPT(['da richiedere', 'richiesto', 'firmato', 'accettato online', 'non necessario']) },
+                { k: 'dpa_data', l: 'Data del contratto / DPA', t: 'date' },
+                { k: 'contratto_scadenza', l: 'Scadenza del contratto', t: 'date' },
+                { k: 'subresp', l: 'Sub-responsabili noti', t: 'text' },
+                { k: 'note', l: 'Note', t: 'textarea' }
+            ],
+            colonne: (r) => [esc(r.nome || ''), esc(r.servizio || ''), esc(r.ruolo || ''), esc(r.paese || ''), `<span class="chip ${/firmato|accettato|non nec/.test(r.dpa_stato || '') ? 's-ok' : 's-warn'}">${esc(r.dpa_stato || '-')}</span>`, fData(r.dpa_data)],
+            testate: ['Fornitore', 'Servizio', 'Ruolo', 'Paese', 'Contratto/DPA', 'Data'],
+            extra: () => isGest() ? `<button class="btn btn-amber" onclick="caricaFornitoriConsigliati()">⚡ Carica elenco consigliato</button>` : ''
+        },
+        verifiche: {
+            titolo: '🔍 Verifiche, audit e riesami', nodo: 'verifiche', nuovo: 'Registra verifica',
+            nota: 'Riesame annuale, audit su Reload, revisione account, prova di ripristino, DPIA, valutazione DPO, designazione amministratori di sistema, ispezioni. Verbale: Allegato S.',
+            campi: [
+                { k: 'data', l: 'Data', t: 'date', req: 1, def: () => PC.isoOggi() },
+                { k: 'tipo', l: 'Tipo', t: 'select', o: OPT(['Riesame annuale', 'Audit Reload', 'Revisione account', 'Prova di ripristino', 'DPIA', 'Valutazione DPO', 'Amministratori di sistema', 'Ispezione / richiesta autorità', 'Altro']) },
+                { k: 'esito', l: 'Esito', t: 'select', o: OPT(['Conforme', 'Con rilievi']) },
+                { k: 'esaminatore', l: 'Chi ha svolto la verifica', t: 'text' },
+                { k: 'note', l: 'Note / rilievi', t: 'textarea' },
+                { k: 'azioni', l: 'Azioni da compiere', t: 'textarea' },
+                { k: 'scadenza_azioni', l: 'Scadenza delle azioni', t: 'date' }
+            ],
+            colonne: (r) => [fData(r.data), esc(r.tipo || ''), esc(r.esito || ''), esc(r.esaminatore || ''), esc(r.azioni || r.note || ''), fData(r.scadenza_azioni)],
+            testate: ['Data', 'Tipo', 'Esito', 'Esaminatore', 'Note / azioni', 'Scad. azioni']
+        },
+        versioni: {
+            titolo: '🕑 Versioni e approvazioni del Manuale', nodo: 'versioni', nuovo: 'Registra versione',
+            nota: 'Ogni nuova versione va approvata dal Titolare, firmata e distribuita al personale (cap. 18).',
+            campi: [
+                { k: 'versione', l: 'Versione', t: 'text', req: 1, def: () => PC.cfgCompleta(CFG).versione },
+                { k: 'data', l: 'Data', t: 'date', def: () => PC.isoOggi() },
+                { k: 'descrizione', l: 'Modifiche / motivo', t: 'textarea' },
+                { k: 'approvata_il', l: 'Approvata il', t: 'date' },
+                { k: 'approvata_da', l: 'Approvata da', t: 'text', def: () => PC.cfgCompleta(CFG).legale_rappresentante },
+                { k: 'distribuita_il', l: 'Distribuita al personale il', t: 'date' },
+                { k: 'note', l: 'Note', t: 'textarea' }
+            ],
+            colonne: (r) => [esc(r.versione || ''), fData(r.data), esc(r.descrizione || ''), fData(r.approvata_il), esc(r.approvata_da || ''), fData(r.distribuita_il)],
+            testate: ['Versione', 'Data', 'Modifiche', 'Approvata il', 'Approvata da', 'Distribuita il']
+        }
+    };
+
+    function renderRegistro(nome) {
+        const R = REGISTRI[nome]; if (!R) return;
+        const g = isGest();
+        const righe = PC.arr(REG[nome]).slice().sort((a, b) => String(b.creato_il || b.id).localeCompare(String(a.creato_il || a.id)));
+        const puoNuovo = g || nome === 'violazioni';
+        document.getElementById('p-' + nome).innerHTML = `
+          <h3 style="margin-top:0;">${R.titolo}</h3>
+          <div class="box">${R.nota}</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <button class="btn btn-teal" ${puoNuovo ? '' : 'disabled'} onclick="${nome === 'violazioni' ? 'nuovaViolazione(false)' : `apriForm('${nome}')`}">➕ ${R.nuovo}</button>
+            ${R.extra ? R.extra() : ''}
+            <button class="btn btn-amber" onclick="stampaRegistro('${nome}')">🖨️ Stampa registro</button>
+          </div>
+          ${g ? '' : '<div class="box warn">Solo i profili di gestione possono modificare i registri' + (nome === 'violazioni' ? ' (chiunque può però segnalare un incidente)' : '') + '.</div>'}
+          <div style="overflow-x:auto;"><table class="reg"><thead><tr>${R.testate.map(t => `<th>${t}</th>`).join('')}<th></th></tr></thead><tbody>
+          ${righe.length ? righe.map(r => `<tr>${R.colonne(r).map(c => `<td>${c}</td>`).join('')}<td>${g ? `<button class="btn btn-sm btn-blue" onclick="apriForm('${nome}','${r.id}')">Modifica</button>` : ''}</td></tr>`).join('') : `<tr><td colspan="${R.testate.length + 1}" style="text-align:center;color:#64748b;padding:18px;">Nessuna registrazione.</td></tr>`}
+          </tbody></table></div>`;
+    }
+    function stampaRegistro(nome) {
+        const R = REGISTRI[nome]; const righe = PC.arr(REG[nome]).slice().sort((a, b) => String(a.creato_il || a.id).localeCompare(String(b.creato_il || b.id)));
+        const v = PC.variabili(CFG);
+        stampaHtml(`<div class="center"><b>${esc(v.titolare_nome)}</b> – ${esc(v.struttura)}</div><h2>${R.titolo.replace(/^[^\wÀ-ÿ]+/, '')}</h2><p class="nota">Stampato il ${new Date().toLocaleString('it-IT')}</p>
+          <table class="t small"><thead><tr>${R.testate.map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${righe.map(r => `<tr>${R.colonne(r).map(c => `<td>${c.replace(/<span class="chip[^>]*>([^<]*)<\/span>/g, '$1')}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${R.testate.length}">Nessuna registrazione</td></tr>`}</tbody></table>`);
+    }
+
+    /* ---------- Form modale ---------- */
+    let formCtx = null;
+    function chiudiModal() { document.getElementById('modal-bg').style.display = 'none'; formCtx = null; }
+    function valoreIniziale(c, rec) {
+        if (rec && rec[c.k] !== undefined) return rec[c.k];
+        if (c.def) return c.def();
+        return c.t === 'select' && c.o ? Object.keys(c.o)[0] : '';
+    }
+    function apriForm(nome, id, soloSegnalazione) {
+        const R = REGISTRI[nome]; const g = isGest();
+        const rec = id ? PC.arr(REG[nome]).find(x => String(x.id) === String(id)) : null;
+        formCtx = { nome, id: rec ? rec.id : null, rec, soloSegnalazione };
+        const campi = R.campi.filter(c => !(c.g && (!g || soloSegnalazione)));
+        const html = campi.map(c => {
+            let val = valoreIniziale(c, rec), inp;
+            if (c.t === 'textarea') inp = `<textarea data-f="${c.k}">${esc(val)}</textarea>`;
+            else if (c.t === 'select') inp = `<select data-f="${c.k}">${Object.keys(c.o).map(o => `<option value="${esc(o)}" ${String(o) === String(val) ? 'selected' : ''}>${esc(c.o[o])}</option>`).join('')}</select>`;
+            else if (c.t === 'operatori') {
+                const sel = new Set(PC.arr(val).map(p => String(p.id)));
+                inp = `<div class="ops" data-f="${c.k}" data-ops="1">${PC.arr(DATI.operatori).filter(PC.attivo).map(o => `<label><input type="checkbox" value="${esc(o.id)}" data-nome="${esc(PC.nomeOp(o))}" ${sel.has(String(o.id)) ? 'checked' : ''}> ${esc(PC.nomeOp(o))} <small style="color:#64748b">${esc(o.incarico || '')}${o.inquadramento === 'RELOAD_SPA' ? ' · Reload' : ''}</small></label>`).join('') || '<small>Nessun operatore.</small>'}</div>`;
+            } else if (c.t === 'datetime') {
+                if (val) { const d = new Date(val); val = isNaN(d) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } else { const d = new Date(); val = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+                inp = `<input type="datetime-local" data-f="${c.k}" value="${esc(val)}">`;
+            } else inp = `<input type="${c.t === 'date' ? 'date' : (c.t === 'number' ? 'number' : 'text')}" data-f="${c.k}" value="${esc(val)}">`;
+            return `<div><label class="f">${esc(c.l)}${c.req ? ' *' : ''}</label>${inp}</div>`;
+        }).join('');
+        document.getElementById('modal').innerHTML = `<h3 style="margin-top:0;">${soloSegnalazione ? '🚨 Segnala incidente privacy' : R.titolo}</h3>
+          ${soloSegnalazione ? '<div class="box err">Segnala <b>subito</b>, anche solo un sospetto: il Titolare ha 72 ore per valutare e notificare. Non cancellare nulla e non cercare di rimediare da soli oltre al contenimento immediato.</div>' : ''}
+          <div class="grid2">${html}</div>
+          <div style="margin-top:14px; display:flex; gap:8px;"><button class="btn btn-teal" onclick="salvaForm()">💾 Salva</button><button class="btn btn-dark" onclick="chiudiModal()">Annulla</button></div>`;
+        document.getElementById('modal-bg').style.display = 'flex';
+        if (nome === 'richieste') {
+            const rc = document.querySelector('[data-f="ricevuta_il"]'), sc = document.querySelector('[data-f="scadenza"]');
+            if (rc && sc) rc.addEventListener('change', () => { if (rc.value) sc.value = PC.aggiungiMesi(rc.value, 1); });
+            if (sc && !sc.value && rc && rc.value) sc.value = PC.aggiungiMesi(rc.value, 1);
+        }
+    }
+    function nuovaViolazione(rapida) {
+        if (rapida && TAB !== 'violazioni') { /* resta nella pagina corrente */ }
+        apriForm('violazioni', null, !isGest() || rapida);
+    }
+    function salvaForm() {
+        if (!formCtx) return;
+        const R = REGISTRI[formCtx.nome]; const rec = Object.assign({}, formCtx.rec || {});
+        const vals = {};
+        document.querySelectorAll('#modal [data-f]').forEach(el => {
+            if (el.dataset.ops) vals[el.dataset.f] = Array.from(el.querySelectorAll('input:checked')).map(i => ({ id: i.value, nome: i.dataset.nome }));
+            else vals[el.dataset.f] = el.value.trim();
+        });
+        for (const c of R.campi) if (c.req && !vals[c.k] && vals[c.k] !== 0) return alert('Compila il campo obbligatorio: ' + c.l);
+        Object.assign(rec, vals);
+        if (formCtx.nome === 'violazioni') {
+            if (rec.conosciuta_il) rec.conosciuta_il = new Date(rec.conosciuta_il).toISOString();
+            if (!formCtx.id) { const op = sessioneOp(); rec.stato = 'aperta'; rec.segnalata_il = new Date().toISOString(); rec.segnalata_da = op ? `${op.nome} ${op.cognome || ''}`.trim() : 'n/d'; }
+        }
+        const nuova = !formCtx.id;
+        rec.id = formCtx.id || (Date.now() + Math.floor(Math.random() * 1000));
+        if (nuova) rec.creato_il = new Date().toISOString();
+        rec.aggiornato_il = new Date().toISOString();
+        const nome = formCtx.nome;
+        fbDb.ref(`gestionale_db/privacy/${R.nodo}/${rec.id}`).set(rec).then(() => {
+            scriviAudit(nuova ? 'INSERIMENTO' : 'MODIFICA', `${R.titolo.replace(/^[^\wÀ-ÿ]+/, '')}: ${nuova ? 'nuova registrazione' : 'modificata registrazione'} (${rec.descrizione || rec.richiedente || rec.nome || rec.tipo || rec.versione || rec.data || rec.id})`.slice(0, 220));
+            chiudiModal();
+            if (!REG[nome].some) REG[nome] = [];
+            const arrR = PC.arr(REG[nome]).filter(x => String(x.id) !== String(rec.id)); arrR.push(rec); REG[nome] = arrR;
+            if (nome === 'violazioni' && !isGest()) alert('✅ Segnalazione inviata alla Direzione. Grazie.');
+            renderTab();
+        }).catch(erroreScrittura);
+    }
+    const FORNITORI_CONSIGLIATI = [
+        ['Reload S.p.A.', 'Personale in appalto presso la Residenza', 'Responsabile (art. 28)', 'Assistenza: dati identificativi e sanitari degli ospiti', 'Italia', 'da richiedere', 'Atto di nomina: Allegato F'],
+        ['Google (Firebase)', 'Autenticazione, database, archiviazione, Firestore', 'Responsabile (art. 28)', 'Tutti i dati del gestionale', 'RTDB: UE (Belgio); Storage/Firestore: verificare', 'da richiedere', 'Verificare accettazione del Cloud Data Processing Addendum e località Storage/Firestore'],
+        ['Cloudflare (Pages)', 'Hosting delle pagine web', 'Responsabile (art. 28)', 'Nessun dato degli ospiti (file statici); log tecnici di accesso', 'Globale (CDN)', 'da richiedere', 'Verificare DPA online'],
+        ['Commercialista / consulente del lavoro', 'Contabilità e paghe', 'Responsabile (art. 28)', 'Dati fiscali, personale', 'Italia', 'da richiedere', 'Da definire per iscritto'],
+        ['Intermediario fatturazione elettronica / SdI', 'Invio fatture', 'Responsabile (art. 28)', 'Dati fiscali del pagatore', 'Italia', 'da richiedere', ''],
+        ['Medico competente / RSPP', 'Sicurezza sul lavoro', 'Titolare autonomo', 'Idoneità, formazione', 'Italia', 'non necessario', 'Verificare incarico'],
+        ['Consulente HACCP', 'Sicurezza alimentare', 'Responsabile (art. 28)', 'Dati operatori e allergie', 'Italia', 'da richiedere', ''],
+        ['Polizia di Stato – Alloggiati Web', 'Comunicazione obbligatoria art. 109 TULPS', 'Destinatario', 'Anagrafica e documento ospiti', 'Italia', 'non necessario', 'Obbligo di legge'],
+        ['ASL / MMG / UVM', 'Cura e raccordo clinico', 'Titolare autonomo', 'Dati sanitari strettamente necessari', 'Italia', 'non necessario', '']
+    ];
+    function caricaFornitoriConsigliati() {
+        if (!isGest()) return;
+        const esistenti = PC.arr(REG.fornitori).map(f => String(f.nome).toLowerCase());
+        const da = FORNITORI_CONSIGLIATI.filter(f => esistenti.indexOf(f[0].toLowerCase()) < 0);
+        if (!da.length) return alert('Tutti i fornitori consigliati sono già presenti.');
+        if (!confirm(`Aggiungere ${da.length} fornitori al registro (poi li completi tu)?`)) return;
+        const upd = {};
+        da.forEach((f, i) => { const id = Date.now() + i; upd[id] = { id, nome: f[0], servizio: f[1], ruolo: f[2], dati: f[3], paese: f[4], dpa_stato: f[5], note: f[6], creato_il: new Date().toISOString() }; });
+        fbDb.ref('gestionale_db/privacy/fornitori').update(upd).then(() => { scriviAudit('INSERIMENTO', `Caricati ${da.length} fornitori consigliati nel registro privacy`); }).catch(erroreScrittura);
+    }
+
+    /* ---------- Dati ---------- */
+    function avvia() {
+        const hash = (location.hash || '').replace('#', '');
+        if (TABS.some(t => t[0] === hash)) TAB = hash;
+        const ricalcola = () => { if (document.getElementById('modal-bg').style.display !== 'flex') renderTab(); };
+        fbDb.ref('gestionale_db/privacy').on('value', snap => {
+            const p = snap.val() || {};
+            CFG = p.config || {};
+            ['violazioni', 'richieste', 'formazione', 'fornitori', 'verifiche', 'versioni'].forEach(k => REG[k] = PC.arr(p[k]));
+            document.getElementById('top-titolare').textContent = PC.cfgCompleta(CFG).titolare_nome;
+            ricalcola();
+        }, e => { permessoNegato = true; mostraAvvisoRegole(); });
+        fbDb.ref('gestionale_db/ospiti').on('value', s => { DATI.ospiti = PC.arr(s.val()); ricalcola(); });
+        fbDb.ref('gestionale_db/operatori').on('value', s => { DATI.operatori = PC.arr(s.val()); ricalcola(); });
+        fbDb.ref('gestionale_db/nomine_privacy').on('value', s => { DATI.nomine = PC.arr(s.val()); ricalcola(); });
+        vai(TAB);
+    }
+    AuthCore.proteggi();
+    firebase.auth().onAuthStateChanged(user => { if (user && !user.isAnonymous && !window.__privAvviata) { window.__privAvviata = true; avvia(); } });
+    costruisciTabs();
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

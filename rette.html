@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rette - Residenza Ponte D'Oro</title>
+
+    <!-- Firebase v8 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="db_nodi.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="fatture_core.js"></script>
+    <script src="logo_pat.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f6f9; padding: 25px; color: #2c3e50; }
+        .container { max-width: 1280px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+        h2 { margin: 0; } h4 { margin: 22px 0 8px; color: #0e7490; }
+        .btn { padding: 9px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; text-decoration: none; display: inline-block; font-size: 13px; }
+        .btn-primary { background: #0e7490; } .btn-success { background: #2ecc71; } .btn-warning { background: #f39c12; } .btn-danger { background: #e74c3c; } .btn-dark { background: #34495e; }
+        .btn-outline { background: #fff; border: 1px solid #0e7490; color: #0e7490; } .btn-sm { padding: 5px 8px; font-size: 12px; }
+        .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+        .tab { padding: 10px 18px; border-radius: 6px; border: 2px solid #cbd5e1; background: #fff; font-weight: bold; cursor: pointer; font-size: 14px; color: #334155; }
+        .tab.on { background: #0e7490; border-color: #0e7490; color: #fff; }
+        .panel { display: none; } .panel.on { display: block; }
+        .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+        .toolbar label, .fg label { font-size: 13px; font-weight: bold; }
+        select, input, textarea { padding: 8px; border: 1px solid #ced4da; border-radius: 4px; font-size: 14px; font-family: inherit; }
+        .form-box { background: #f8f9fa; padding: 15px 18px; border-radius: 5px; margin-bottom: 20px; border-left: 4px solid #0e7490; }
+        .fg { display: flex; flex-direction: column; gap: 4px; min-width: 150px; flex: 1; }
+        .row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+        .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .tile { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; background: #f8fafc; } .tile small { color: #64748b; display: block; margin-bottom: 4px; } .tile b { font-size: 24px; }
+        .scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { border: 1px solid #e9ecef; padding: 8px; text-align: left; vertical-align: middle; } th { background: #eaf2f1; } td.n, th.n { text-align: right; white-space: nowrap; }
+        .chip { display: inline-block; border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+        .ok { background: #dcefea; color: #0f4a45; } .warn { background: #fef3c7; color: #78350f; } .bad { background: #fee2e2; color: #991b1b; } .muted { background: #f0f3f2; color: #586b69; }
+        .note { color: #64748b; font-size: 12px; margin: 8px 0 0; }
+        .print-only { display: none; }
+        @media print { .no-print { display: none !important; } .print-only { display: block; } body { background: white; padding: 0; } .container { box-shadow: none; padding: 0; max-width: none; } th, td { padding: 4px; font-size: 11px; } }
+    </style>
+</head>
+<body>
+<div class="container" id="contenuto">
+    <div class="header-bar">
+        <div>
+            <h2>💶 Rette, incassi e solleciti</h2>
+            <small style="color:#64748b;">Addebiti mensili, incassi, saldi, solleciti ed esportazione per il commercialista - Residenza Ponte D'Oro</small>
+        </div>
+        <div class="no-print" style="display:flex; gap:10px;">
+            <button class="btn btn-warning" onclick="window.print()">🖨️ Stampa</button>
+            <a href="index.html" class="btn btn-dark">🏛️ Torna al Gestionale</a>
+        </div>
+    </div>
+
+    <div class="tabs no-print">
+        <button class="tab on" id="tab-mese" onclick="mostraTab('mese')">📅 Mese</button>
+        <button class="tab" id="tab-movimenti" onclick="mostraTab('movimenti')">➕ Nuovo movimento</button>
+        <button class="tab" id="tab-pagatori" onclick="mostraTab('pagatori')">👤 Retta e pagatori</button>
+        <button class="tab" id="tab-solleciti" onclick="mostraTab('solleciti')">🔔 Solleciti</button>
+        <button class="tab" id="tab-fatture" onclick="mostraTab('fatture')">🧾 Fatture</button>
+        <button class="tab" id="tab-export" onclick="mostraTab('export')">📤 Esporta</button>
+    </div>
+
+    <!-- MESE -->
+    <div class="panel on" id="panel-mese">
+        <div class="toolbar no-print">
+            <label for="mese-sel">Mese</label><input type="month" id="mese-sel" onchange="cambiaMese(this.value)">
+            <button class="btn btn-primary" onclick="generaRette()">⚙️ Genera le rette del mese</button>
+            <small style="color:#64748b;">Crea un addebito “Retta” per ogni ospite con retta indicata (proporzionata ai giorni di presenza). Non duplica quelli già creati.</small>
+        </div>
+        <div class="print-only"><b>RIEPILOGO RETTE</b> - <span class="lbl-mese"></span></div>
+        <div class="tiles" id="tiles-mese"></div>
+        <div class="scroll"><table id="tab-riepilogo"></table></div>
+        <p class="note">Saldo del mese = addebiti del mese - incassi riferiti a quel mese. Arretrato = saldo dei mesi precedenti non ancora incassato.</p>
+        <h4>Movimenti del mese</h4>
+        <div class="scroll"><table id="tab-movimenti-mese"></table></div>
+    </div>
+
+    <!-- NUOVO MOVIMENTO -->
+    <div class="panel" id="panel-movimenti">
+        <div class="form-box">
+            <div class="row">
+                <div class="fg"><label for="mv-ospite">Ospite *</label><select id="mv-ospite"></select></div>
+                <div class="fg"><label for="mv-tipo">Tipo *</label>
+                    <select id="mv-tipo" onchange="aggiornaFormMov()"><option value="addebito">Addebito (retta, extra)</option><option value="incasso">Incasso (pagamento ricevuto)</option></select></div>
+                <div class="fg"><label for="mv-mese">Mese di riferimento *</label><input type="month" id="mv-mese"></div>
+                <div class="fg"><label for="mv-importo">Importo (€) *</label><input type="number" step="0.01" min="0" id="mv-importo"></div>
+            </div>
+            <div class="row">
+                <div class="fg" id="mv-g-voce"><label for="mv-voce">Voce *</label>
+                    <select id="mv-voce" onchange="if(this.value==='Spese extra')document.getElementById('mv-fuori').checked=true;"><option>Retta</option><option>Lavanderia</option><option>Parrucchiere / estetista</option><option>Trasporto</option><option>Farmaci e presidi</option><option>Altro extra</option><option>Spese extra</option></select></div>
+                <div class="fg" id="mv-g-data" style="display:none;"><label for="mv-data">Data incasso *</label><input type="date" id="mv-data"></div>
+                <div class="fg" id="mv-g-metodo" style="display:none;"><label for="mv-metodo">Metodo</label>
+                    <select id="mv-metodo"><option>Bonifico</option><option>Contanti</option><option>Assegno</option><option>Carta / POS</option><option>Altro</option></select></div>
+                <div class="fg" id="mv-g-scad"><label for="mv-scad">Scadenza pagamento</label><input type="date" id="mv-scad"></div>
+                <div class="fg" style="flex:2;"><label for="mv-nota">Descrizione / nota</label><input type="text" id="mv-nota" placeholder="Es. taglio e piega, bonifico del 3"></div>
+                <div class="fg" id="mv-g-fuori" style="flex:2;"><label for="mv-fuori">Fatturazione</label><label style="font-weight:400;display:flex;gap:8px;align-items:center;"><input type="checkbox" id="mv-fuori" style="width:auto;"> Spesa extra: si aggiunge alla retta ma <b>non compare in fattura</b></label></div>
+            </div>
+            <button class="btn btn-success" onclick="salvaMovimento()">💾 Salva movimento</button>
+            <p class="note">Per le rette ordinarie usa “Genera le rette del mese”. Qui inserisci gli extra e i pagamenti ricevuti.</p>
+        </div>
+    </div>
+
+    <!-- RETTA E PAGATORI -->
+    <div class="panel" id="panel-pagatori">
+        <div class="form-box">
+            <div class="row">
+                <div class="fg"><label for="pg-ospite">Ospite *</label><select id="pg-ospite" onchange="caricaPagatori()"></select></div>
+                <div class="fg"><label for="pg-importo">Retta mensile (€) *</label><input type="number" step="0.01" min="0" id="pg-importo"></div>
+            </div>
+            <div class="row">
+                <div class="fg"><label for="pg1-nome">Pagatore 1 (nome e cognome) *</label><input type="text" id="pg1-nome"></div>
+                <div class="fg"><label for="pg1-cf">Codice fiscale</label><input type="text" id="pg1-cf" maxlength="16"></div>
+                <div class="fg"><label for="pg1-email">Email o telefono</label><input type="text" id="pg1-email"></div>
+                <div class="fg" style="max-width:120px;"><label for="pg1-quota">Quota %</label><input type="number" id="pg1-quota" min="1" max="100"></div>
+            </div>
+            <div class="row">
+                <div class="fg"><label for="pg2-nome">Pagatore 2 (facoltativo)</label><input type="text" id="pg2-nome"></div>
+                <div class="fg"><label for="pg2-cf">Codice fiscale</label><input type="text" id="pg2-cf" maxlength="16"></div>
+                <div class="fg"><label for="pg2-email">Email o telefono</label><input type="text" id="pg2-email"></div>
+                <div class="fg" style="max-width:120px;"><label for="pg2-quota">Quota %</label><input type="number" id="pg2-quota" min="0" max="99"></div>
+            </div>
+            <button class="btn btn-success" onclick="salvaPagatori()">💾 Salva retta e pagatori</button>
+            <p class="note">La retta mensile e i servizi compresi sono gli stessi della pagina Conformità (R.R. 16/2012): qui si modifica solo l'importo e si aggiungono i pagatori, senza toccare gli altri campi.</p>
+        </div>
+        <h4>Parametri</h4>
+        <div class="toolbar"><label for="cfg-giorno">Scadenza della retta: giorno del mese</label><input type="number" id="cfg-giorno" min="1" max="28" style="width:70px;">
+            <button class="btn btn-success" onclick="salvaParametri()">💾 Salva</button></div>
+    </div>
+
+    <!-- SOLLECITI -->
+    <div class="panel" id="panel-solleciti">
+        <div class="scroll"><table id="tab-solleciti"></table></div>
+        <p class="note">Il sollecito è una lettera cortese da stampare e consegnare o inviare; ogni stampa viene registrata. Non sostituisce una diffida o un'azione legale.</p>
+    </div>
+
+    <!-- FATTURE ELETTRONICHE -->
+    <div class="panel" id="panel-fatture">
+        <div class="form-box" style="background:#fffbeb;border-color:#fcd34d;">
+            <b>⚠️ Prima di emettere fatture vere</b>
+            <p class="note" style="margin:6px 0 0;">Il gestionale prepara il file XML della fattura elettronica (formato FPR12), ma <b>non lo trasmette</b> al Sistema di Interscambio: lo scarichi e lo importi/invii dal tuo software o intermediario, oppure dal portale «Fatture e Corrispettivi» dell'Agenzia delle Entrate. Regime fiscale, esenzione IVA, bollo e l'eventuale obbligo di fatturazione per le prestazioni a persone fisiche (anche per le regole sulla Tessera Sanitaria) vanno confermati con il commercialista.</p>
+        </div>
+        <details id="ft-imp" class="form-box" style="margin-top:12px;">
+            <summary style="cursor:pointer;font-weight:700;">⚙️ Dati fiscali della struttura <span id="ft-imp-stato"></span></summary>
+            <div class="row"><div class="fg" style="flex:2;"><label for="ft-denominazione">Ragione sociale *</label><input type="text" id="ft-denominazione"></div>
+                <div class="fg"><label for="ft-piva">Partita IVA *</label><input type="text" id="ft-piva" maxlength="11" inputmode="numeric"></div>
+                <div class="fg"><label for="ft-cf">Codice fiscale</label><input type="text" id="ft-cf" maxlength="16"></div></div>
+            <div class="row"><div class="fg"><label for="ft-regime">Regime fiscale *</label><select id="ft-regime"></select></div>
+                <div class="fg"><label for="ft-natura">Natura dell'operazione *</label><select id="ft-natura"></select></div>
+                <div class="fg" style="flex:2;"><label for="ft-rif">Riferimento normativo dell'esenzione *</label><input type="text" id="ft-rif" placeholder="Come indicato dal commercialista"></div></div>
+            <div class="row"><div class="fg" style="flex:2;"><label for="ft-indirizzo">Indirizzo *</label><input type="text" id="ft-indirizzo"></div>
+                <div class="fg" style="max-width:90px;"><label for="ft-civico">Civico</label><input type="text" id="ft-civico"></div>
+                <div class="fg" style="max-width:110px;"><label for="ft-cap">CAP *</label><input type="text" id="ft-cap" maxlength="5"></div>
+                <div class="fg"><label for="ft-comune">Comune *</label><input type="text" id="ft-comune"></div>
+                <div class="fg" style="max-width:90px;"><label for="ft-prov">Prov. *</label><input type="text" id="ft-prov" maxlength="2"></div></div>
+            <div class="row"><div class="fg"><label for="ft-tel">Telefono</label><input type="text" id="ft-tel"></div>
+                <div class="fg"><label for="ft-email">Email</label><input type="text" id="ft-email"></div>
+                <div class="fg" style="max-width:110px;"><label for="ft-rea-uff">REA: sigla provincia</label><input type="text" id="ft-rea-uff" maxlength="2"></div>
+                <div class="fg"><label for="ft-rea-num">REA: numero</label><input type="text" id="ft-rea-num"></div></div>
+            <div class="row"><div class="fg"><label for="ft-modalita">Modalità di pagamento *</label><select id="ft-modalita"></select></div>
+                <div class="fg" style="flex:2;"><label for="ft-iban">IBAN (per il bonifico)</label><input type="text" id="ft-iban"></div>
+                <div class="fg"><label for="ft-bollo">Imposta di bollo (€ 2,00 oltre € 77,47)</label><select id="ft-bollo"><option value="cliente">Addebitata al pagatore</option><option value="struttura">A carico della struttura</option><option value="nessuno">Non applicare</option></select></div></div>
+            <div class="row"><div class="fg" style="max-width:230px;"><label for="ft-pct">Quota assistenziale della retta (%)</label><input type="number" id="ft-pct" min="0" max="100" step="1"></div>
+                <div class="fg" style="max-width:300px;"><label for="ft-iva-alb">IVA sulla quota alberghiera</label><select id="ft-iva-alb"><option value="0">Come la quota assistenziale (esente)</option><option value="5">5%</option><option value="10">10%</option><option value="22">22%</option></select></div>
+                <div class="fg"><small style="color:#64748b;">La retta si divide in «Quota Assistenziale» e «Quota Alberghiera» (il resto). Fai confermare al commercialista l'IVA di ciascuna quota.</small></div></div>
+            <div class="row"><div class="fg" style="max-width:200px;"><label for="ft-prefisso">Prefisso numerazione (facoltativo)</label><input type="text" id="ft-prefisso" maxlength="6" placeholder="es. R"></div>
+                <div class="fg" style="max-width:200px;"><label for="ft-suffisso">Dopo la barra (vuoto = anno)</label><input type="text" id="ft-suffisso" maxlength="6" placeholder="es. FE"></div>
+                <div class="fg" style="max-width:260px;"><label for="ft-start">Ultimo numero già usato quest'anno</label><input type="number" id="ft-start" min="0" placeholder="es. 155 → la prossima sarà 156"></div>
+                <div class="fg" style="max-width:260px;"><label for="ft-start-inv">Ultimo progressivo del file XML già usato</label><input type="number" id="ft-start-inv" min="0" placeholder="facoltativo (nome file)"></div>
+                <div class="fg"><label>&nbsp;</label><button class="btn btn-success" onclick="salvaFatturazione()">💾 Salva dati fiscali</button></div></div>
+            <p class="note">Il numero della fattura prosegue da solo (progressivo/anno, oppure progressivo/«dopo la barra», es. 156/FE). Se emetti fatture anche da un altro programma, indica qui l'ultimo numero usato per non creare doppioni.</p>
+        </details>
+
+        <h4>1. Prepara le fatture del mese <span class="lbl-mese"></span></h4>
+        <div class="toolbar no-print"><label for="ft-data">Data fattura</label><input type="date" id="ft-data">
+            <button class="btn btn-primary" onclick="preparaFatture()">🧾 Prepara le fatture</button>
+            <small style="color:#64748b;">Una fattura per ogni pagatore, con gli addebiti del mese non ancora fatturati (cambia mese nella scheda «Mese»).</small></div>
+        <div class="scroll"><table id="ft-bozze"></table></div>
+        <p id="ft-azioni-bozze" style="display:none;"><button class="btn btn-success" onclick="emettiFatture()">✅ Emetti le fatture selezionate</button>
+            <small style="color:#64748b;">I dati del pagatore (nome, cognome, indirizzo) vengono ricordati per i mesi successivi.</small></p>
+
+        <h4>2. Fatture emesse</h4>
+        <div class="toolbar no-print"><label for="ft-anno">Anno</label><select id="ft-anno" onchange="renderRegistroFatture()"></select>
+            <button class="btn btn-primary" onclick="scaricaTutteXml()">⬇️ Scarica tutti gli XML dell'anno</button></div>
+        <div class="scroll"><table id="ft-registro"></table></div>
+        <p class="note">Una fattura emessa non si cancella: se contiene un errore va stornata con una nota di credito dal tuo software o dal commercialista. Il segno «Inviata» è solo un promemoria: registra tu quando hai trasmesso il file al SdI.</p>
+    </div>
+
+    <!-- ESPORTA -->
+    <div class="panel" id="panel-export">
+        <div class="form-box">
+            <div class="toolbar">
+                <label for="ex-da">Dal mese</label><input type="month" id="ex-da">
+                <label for="ex-a">Al mese</label><input type="month" id="ex-a">
+                <button class="btn btn-primary" onclick="esportaCsv()">📤 Scarica CSV per il commercialista</button>
+            </div>
+            <p class="note">File con separatore “;” e importi con la virgola, apribile con Excel. Contiene nome, codice fiscale dell'ospite e del pagatore: consegnalo solo al commercialista.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+        authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+        databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "residenza-ponte-d-oro",
+        storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+        messagingSenderId: "646708586773",
+        appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const fbDb = firebase.database();
+
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const arr = (d) => !d ? [] : (Array.isArray(d) ? d : Object.values(d)).filter(x => x && typeof x === 'object');
+    const euro = (n) => (Number(n) || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+    const r2 = (n) => Math.round(n * 100) / 100;
+    const pad = (n) => String(n).padStart(2, '0');
+    const isoOggi = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const fData = (iso) => { if (!iso) return '-'; const p = iso.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+    const fMese = (m) => { const p = String(m).split('-'); return `${p[1]}/${p[0]}`; };
+    let _ult = 0; const nuovoId = () => { let id = Date.now(); if (id <= _ult) id = _ult + 1; _ult = id; return id; };
+
+    let db = { ospiti: [], rette: [], add: [], inc: [], soll: [], cfgOss: {}, fatt: [], cfgFatt: {} };
+    let mese = isoOggi().slice(0, 7);
+    let tab = 'mese';
+
+    /* ---- sessione, accesso riservato e audit ---- */
+    function operatoreSessione() {
+        try { const raw = localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+    const nomeOp = () => { const o = operatoreSessione(); return o ? `${o.nome} ${o.cognome || ''}`.trim() : 'Amministrazione'; };
+    function accessoConsentito() {
+        const o = operatoreSessione(); if (!o) return false;
+        const r = (o.incarico || '').toLowerCase();
+        return (window.AuthCore && AuthCore.eAdmin ? AuthCore.eAdmin() : false) || r.includes('amministra') || r.includes('proprietà') || r.includes('titolare') || r.includes('direzione');
+    }
+    function scriviAudit(tipo, ospiteId, dettaglio) {
+        const op = operatoreSessione(); const id = Date.now() + Math.floor(Math.random() * 1000);
+        const osp = db.ospiti.find(o => String(o.id) === String(ospiteId));
+        return fbDb.ref('gestionale_db/audit_logs/' + id).set({
+            id: id, timestamp: new Date().toISOString(), operatore_id: op ? op.id : 'NON_ID',
+            operatore_nome: op ? `${op.nome} ${op.cognome || ''} [${op.incarico || '-'}]` : 'Sistema',
+            ospite_id: ospiteId ? String(ospiteId) : '-', ospite_nome: osp ? osp.nome : 'Generale / Struttura',
+            tipo_operazione: tipo, modulo: 'RETTE', dettaglio: dettaglio
+        });
+    }
+
+    if (!accessoConsentito()) {
+        document.getElementById('contenuto').innerHTML = '<div style="padding:40px; text-align:center;"><h2>🔒 Accesso riservato</h2><p>La gestione delle rette è riservata ad Amministrazione, Proprietà e Direzione. Accedi dal gestionale con un profilo abilitato, poi riapri questa pagina.</p><a href="index.html" class="btn btn-dark">Torna al Gestionale</a></div>';
+    } else {
+        AuthCore.proteggi();
+        firebase.auth().onAuthStateChanged(user => {
+            if (!user) return;
+            DbNodi.on(fbDb, ['ospiti', 'configurazione_oss', 'rette', 'rette_addebiti', 'rette_incassi', 'rette_solleciti', 'rette_fatturazione', 'rette_fatture'], snap => {
+                const d = snap.val() || {};
+                db.ospiti = arr(d.ospiti); db.rette = d.rette || {}; db.add = arr(d.rette_addebiti); db.inc = arr(d.rette_incassi);
+                db.soll = arr(d.rette_solleciti); db.cfgOss = d.configurazione_oss || {};
+                db.fatt = arr(d.rette_fatture); db.cfgFatt = d.rette_fatturazione || {};
+                popolaSelect(); render();
+            });
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('mese-sel').value = mese; document.getElementById('mv-mese').value = mese;
+            document.getElementById('mv-data').value = isoOggi();
+            const y = isoOggi().slice(0, 4); document.getElementById('ex-da').value = y + '-01'; document.getElementById('ex-a').value = y + '-12';
+            aggiornaFormMov();
+        });
+    }
+
+    const giornoScad = () => Math.min(28, Math.max(1, Number(db.cfgOss.retta_giorno_scadenza) || 5));
+    const attivi = () => db.ospiti.filter(o => o.fine_servizio !== true);
+    const nomeOsp = (id) => (db.ospiti.find(o => String(o.id) === String(id)) || {}).nome || 'Ospite';
+    const rettaDi = (id) => db.rette[id] || arr(db.rette).find(r => String(r.ospite_id) === String(id)) || null;
+    const pagatoreDi = (id) => { const r = rettaDi(id); return r && r.pagatori && r.pagatori[0] ? r.pagatori[0] : null; };
+
+    function mostraTab(t) {
+        tab = t;
+        ['mese', 'movimenti', 'pagatori', 'solleciti', 'fatture', 'export'].forEach(x => {
+            document.getElementById('panel-' + x).classList.toggle('on', x === t); document.getElementById('tab-' + x).classList.toggle('on', x === t);
+        });
+        render();
+    }
+    function cambiaMese(v) { if (v) { mese = v; render(); } }
+    function popolaSelect() {
+        ['mv-ospite', 'pg-ospite'].forEach(id => {
+            const sel = document.getElementById(id); const prec = sel.value;
+            sel.innerHTML = '<option value="">-- Seleziona --</option>' + attivi().sort((a, b) => (a.nome || '').localeCompare(b.nome || '')).map(o => `<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('');
+            sel.value = prec;
+        });
+    }
+    function aggiornaFormMov() {
+        const inc = document.getElementById('mv-tipo').value === 'incasso';
+        document.getElementById('mv-g-voce').style.display = inc ? 'none' : 'flex';
+        document.getElementById('mv-g-scad').style.display = inc ? 'none' : 'flex';
+        document.getElementById('mv-g-fuori').style.display = inc ? 'none' : 'flex';
+        document.getElementById('mv-g-data').style.display = inc ? 'flex' : 'none';
+        document.getElementById('mv-g-metodo').style.display = inc ? 'flex' : 'none';
+    }
+
+    /* ---- calcoli ---- */
+    function frazionePresenza(o, m) {
+        const [y, mm] = m.split('-').map(Number); const dim = new Date(y, mm, 0).getDate();
+        let da = 1, a = dim; const ing = o.ingresso || o.data_ingresso;
+        if (ing) { if (ing.slice(0, 7) > m) return { f: 0 }; if (ing.startsWith(m)) da = parseInt(ing.slice(8, 10), 10); }
+        if (o.fine_servizio === true && o.data_dimissione) { if (o.data_dimissione.slice(0, 7) < m) return { f: 0 }; if (o.data_dimissione.startsWith(m)) a = parseInt(o.data_dimissione.slice(8, 10), 10); }
+        else if (o.fine_servizio === true) return { f: 0 };
+        return { f: (a - da + 1) / dim, giorni: a - da + 1, dim };
+    }
+    const addebitiDi = (id, m) => db.add.filter(a => String(a.ospite_id) === String(id) && a.mese === m);
+    const incassiDi = (id, m) => db.inc.filter(i => String(i.ospite_id) === String(id) && i.mese === m);
+    const somma = (l) => r2(l.reduce((s, x) => s + (Number(x.importo) || 0), 0));
+    const saldoMese = (id, m) => r2(somma(addebitiDi(id, m)) - somma(incassiDi(id, m)));
+    const saldoFinoA = (id, m) => r2(somma(db.add.filter(a => String(a.ospite_id) === String(id) && a.mese <= m)) - somma(db.inc.filter(i => String(i.ospite_id) === String(id) && i.mese <= m)));
+    const scadenzaMese = (id, m) => { const l = addebitiDi(id, m).map(a => a.scadenza).filter(Boolean).sort(); return l[0] || null; };
+
+    function generaRette() {
+        const [y, mm] = mese.split('-'); const creare = [];
+        db.ospiti.forEach(o => {
+            const r = rettaDi(o.id); const imp = r ? Number(r.importo_mensile) : 0; if (!(imp > 0)) return;
+            const fr = frazionePresenza(o, mese); if (!(fr.f > 0)) return;
+            if (addebitiDi(o.id, mese).some(a => a.voce === 'Retta')) return;
+            creare.push({ o, importo: r2(imp * fr.f), descr: `Retta ${mm}/${y}` + (fr.f < 1 ? ` (${fr.giorni}/${fr.dim} giorni)` : '') });
+        });
+        if (creare.length === 0) return alert('Nessuna retta da creare: sono già state generate, oppure mancano gli importi (scheda “Retta e pagatori”).');
+        const tot = r2(creare.reduce((s, c) => s + c.importo, 0));
+        if (!confirm(`Creare ${creare.length} addebiti di retta per ${mm}/${y}, totale ${euro(tot)}?\n\n` + creare.map(c => `${c.o.nome}: ${euro(c.importo)}`).join('\n'))) return;
+        const upd = {}; const scad = `${mese}-${pad(giornoScad())}`;
+        creare.forEach(c => { const id = nuovoId(); upd[id] = { id, ospite_id: String(c.o.id), mese, voce: 'Retta', descrizione: c.descr, importo: c.importo, scadenza: scad, creato_da: nomeOp(), creato_il: new Date().toISOString() }; });
+        fbDb.ref('gestionale_db/rette_addebiti').update(upd).then(() => scriviAudit('INSERIMENTO', null, `Generate ${creare.length} rette di ${mm}/${y}, totale ${euro(tot)}`)).catch(e => alert('Errore: ' + e.message));
+    }
+
+    function salvaMovimento() {
+        const ospite = document.getElementById('mv-ospite').value, tipo = document.getElementById('mv-tipo').value, m = document.getElementById('mv-mese').value;
+        const imp = parseFloat(document.getElementById('mv-importo').value), nota = document.getElementById('mv-nota').value.trim();
+        if (!ospite || !m || !(imp > 0)) return alert('Indica ospite, mese e un importo maggiore di zero.');
+        const id = nuovoId();
+        if (tipo === 'addebito') {
+            const voce = document.getElementById('mv-voce').value; const scad = document.getElementById('mv-scad').value || `${m}-${pad(giornoScad())}`;
+            const rec = { id, ospite_id: String(ospite), mese: m, voce, descrizione: nota || voce, importo: r2(imp), scadenza: scad, fuori_fattura: document.getElementById('mv-fuori').checked, creato_da: nomeOp(), creato_il: new Date().toISOString() };
+            fbDb.ref('gestionale_db/rette_addebiti/' + id).set(rec).then(() => { scriviAudit('INSERIMENTO', ospite, `Addebito ${voce} ${fMese(m)}: ${euro(imp)}${rec.fuori_fattura ? ' (fuori fattura)' : ''}`); alert('✅ Addebito salvato.'); });
+        } else {
+            const data = document.getElementById('mv-data').value; if (!data) return alert('Indica la data dell\'incasso.');
+            const p = pagatoreDi(ospite);
+            const rec = { id, ospite_id: String(ospite), mese: m, data, importo: r2(imp), metodo: document.getElementById('mv-metodo').value, pagatore: p ? p.nome : '', nota, registrato_da: nomeOp(), registrato_il: new Date().toISOString() };
+            fbDb.ref('gestionale_db/rette_incassi/' + id).set(rec).then(() => { scriviAudit('INSERIMENTO', ospite, `Incasso retta ${fMese(m)}: ${euro(imp)} (${rec.metodo})`); alert('✅ Incasso registrato.'); });
+        }
+        document.getElementById('mv-importo').value = ''; document.getElementById('mv-nota').value = ''; document.getElementById('mv-fuori').checked = false;
+    }
+
+    async function eliminaMov(nodo, id) {
+        const lista = nodo === 'rette_addebiti' ? db.add : db.inc; const rec = lista.find(x => Number(x.id) === Number(id)); if (!rec) return;
+        if (!confirm(`Eliminare questo ${nodo === 'rette_addebiti' ? 'addebito' : 'incasso'} (${euro(rec.importo)}, ${nomeOsp(rec.ospite_id)})?\n\nUna copia verrà conservata nell'archivio delle registrazioni eliminate e l'operazione sarà registrata nell'audit.`)) return;
+        try {
+            await fbDb.ref(`gestionale_db/archivio_eliminati/${nodo}_${id}`).set({ tabella: nodo, id_originale: id, eliminato_il: new Date().toISOString(), eliminato_da: nomeOp(), contenuto: rec });
+            await fbDb.ref(`gestionale_db/${nodo}/${id}`).remove();
+            scriviAudit('CANCELLAZIONE', rec.ospite_id, `Eliminato ${nodo === 'rette_addebiti' ? 'addebito' : 'incasso'} ${fMese(rec.mese)} di ${euro(rec.importo)} (copia in archivio_eliminati)`);
+        } catch (e) { alert('Errore: ' + e.message); }
+    }
+
+    /* ---- retta e pagatori ---- */
+    function caricaPagatori() {
+        const id = document.getElementById('pg-ospite').value; const r = id ? rettaDi(id) : null; const p = (r && r.pagatori) || [];
+        document.getElementById('pg-importo').value = r && r.importo_mensile !== undefined ? r.importo_mensile : '';
+        [['1', p[0]], ['2', p[1]]].forEach(([k, x]) => {
+            document.getElementById('pg' + k + '-nome').value = x ? x.nome : ''; document.getElementById('pg' + k + '-cf').value = x ? x.cf || '' : '';
+            document.getElementById('pg' + k + '-email').value = x ? x.contatto || '' : ''; document.getElementById('pg' + k + '-quota').value = x ? x.quota : (k === '1' ? 100 : '');
+        });
+    }
+    function salvaPagatori() {
+        const id = document.getElementById('pg-ospite').value; const imp = parseFloat(document.getElementById('pg-importo').value);
+        if (!id || isNaN(imp) || imp < 0) return alert('Seleziona un ospite e indica la retta mensile.');
+        const mk = (k) => ({ nome: document.getElementById('pg' + k + '-nome').value.trim(), cf: document.getElementById('pg' + k + '-cf').value.trim().toUpperCase(), contatto: document.getElementById('pg' + k + '-email').value.trim(), quota: parseFloat(document.getElementById('pg' + k + '-quota').value) || 0 });
+        const prec = (rettaDi(id) || {}).pagatori || [];
+        const unisci = (vecchio, nuovo) => (vecchio && vecchio.nome === nuovo.nome) ? Object.assign({}, vecchio, nuovo) : nuovo; // se cambia la persona, si perdono i dati di fatturazione del precedente
+        const p1 = unisci(prec[0], mk('1')), p2 = unisci(prec[1], mk('2')); if (!p1.nome) return alert('Indica almeno il pagatore 1.');
+        const pagatori = [p1]; if (p2.nome) pagatori.push(p2);
+        const tot = pagatori.reduce((s, p) => s + p.quota, 0);
+        if (Math.abs(tot - 100) > 0.01) return alert(`Le quote dei pagatori devono sommare 100% (ora ${tot}%).`);
+        const prima = rettaDi(id);
+        fbDb.ref('gestionale_db/rette/' + id).update({ id: Number(id) || id, ospite_id: String(id), importo_mensile: imp, pagatori, aggiornato_il: new Date().toISOString(), aggiornato_da: nomeOp() })
+            .then(() => { scriviAudit(prima ? 'MODIFICA' : 'INSERIMENTO', id, `Retta ${euro(imp)}/mese, pagatori: ${pagatori.map(p => p.nome + ' ' + p.quota + '%').join(', ')}`); alert('✅ Salvato.'); });
+    }
+    function salvaParametri() {
+        const v = parseInt(document.getElementById('cfg-giorno').value, 10); if (!(v >= 1 && v <= 28)) return alert('Indica un giorno tra 1 e 28.');
+        fbDb.ref('gestionale_db/configurazione_oss').update({ retta_giorno_scadenza: v }).then(() => { scriviAudit('MODIFICA', null, `Scadenza retta impostata al giorno ${v} del mese`); alert('✅ Salvato.'); });
+    }
+
+    /* ---- solleciti ---- */
+    function dovuti() {
+        const oggi = isoOggi(); const out = [];
+        db.ospiti.forEach(o => {
+            const scaduti = db.add.filter(a => String(a.ospite_id) === String(o.id) && a.scadenza && a.scadenza < oggi).map(a => a.mese);
+            if (!scaduti.length) return;
+            const ultimoMese = scaduti.sort().pop(); const saldo = saldoFinoA(o.id, ultimoMese);
+            if (saldo <= 0.004) return;
+            const meseOltre = db.add.filter(a => String(a.ospite_id) === String(o.id) && a.scadenza && a.scadenza < oggi).map(a => a.mese);
+            const primaScad = db.add.filter(a => String(a.ospite_id) === String(o.id) && a.scadenza && a.scadenza < oggi && saldoFinoA(o.id, a.mese) > 0.004).map(a => a.scadenza).sort()[0];
+            const solls = db.soll.filter(s => String(s.ospite_id) === String(o.id)).sort((a, b) => String(b.data).localeCompare(String(a.data)));
+            out.push({ o, saldo, fino: ultimoMese, primaScad, solls });
+        });
+        return out.sort((a, b) => b.saldo - a.saldo);
+    }
+    function stampaSollecito(id) {
+        const d = dovuti().find(x => String(x.o.id) === String(id)); if (!d) return;
+        const p = pagatoreDi(id); const oggi = isoOggi();
+        const mesi = [...new Set(db.add.filter(a => String(a.ospite_id) === String(id) && a.mese <= d.fino).map(a => a.mese))].sort()
+            .map(m => ({ m, s: saldoMese(id, m) })).filter(x => x.s > 0.004);
+        const livello = d.solls.length + 1;
+        const w = window.open('', '_blank');
+        w.document.write(`<html><head><meta charset="utf-8"><title>Sollecito - ${esc(d.o.nome)}</title></head><body style="font-family:'Times New Roman',serif; margin:25mm; line-height:1.5;">
+            <div style="text-align:center; border-bottom:2px solid #0e7490; padding-bottom:8px; margin-bottom:24px;"><b style="font-size:16pt;">Residenza Servita per Anziani "Ponte D'Oro"</b><br>Via Sardegna 10, 05100 Terni (TR)</div>
+            <p style="text-align:right;">Terni, ${fData(oggi)}</p>
+            <p>Gentile ${esc(p ? p.nome : 'Referente')},</p>
+            <p>${livello > 1 ? 'facciamo seguito ai nostri precedenti avvisi: ' : ''}dalla nostra contabilità risulta, per l'ospite <b>${esc(d.o.nome)}</b>, un saldo da regolarizzare di <b>${euro(d.saldo)}</b>, relativo ai seguenti periodi:</p>
+            <ul>${mesi.map(x => `<li>${fMese(x.m)}: ${euro(x.s)}</li>`).join('')}</ul>
+            <p>Se ha già provveduto al pagamento, la preghiamo di ignorare questa comunicazione e di inviarci la ricevuta, così da aggiornare i nostri registri. In caso contrario, la invitiamo a regolarizzare la posizione con la cortesia di un riscontro entro 15 giorni; per qualsiasi chiarimento siamo a sua disposizione.</p>
+            <p>Cordiali saluti.</p><p style="margin-top:40px;">La Direzione</p>
+            <script>window.onload = function(){ window.print(); };<\/script></body></html>`);
+        w.document.close();
+        const sid = nuovoId();
+        fbDb.ref('gestionale_db/rette_solleciti/' + sid).set({ id: sid, ospite_id: String(id), data: oggi, livello, importo: d.saldo, fino_a_mese: d.fino, emesso_da: nomeOp() })
+            .then(() => scriviAudit('INSERIMENTO', id, `Sollecito n. ${livello} stampato: ${euro(d.saldo)} fino a ${fMese(d.fino)}`));
+    }
+
+    function estrattoConto(id) {
+        const y = mese.slice(0, 4); const mov = [];
+        db.add.filter(a => String(a.ospite_id) === String(id) && a.mese.startsWith(y)).forEach(a => mov.push({ k: a.mese + '-00', data: a.mese + '-01', desc: `${a.descrizione || a.voce} (${fMese(a.mese)})`, dare: Number(a.importo), avere: 0 }));
+        db.inc.filter(i => String(i.ospite_id) === String(id) && i.mese.startsWith(y)).forEach(i => mov.push({ k: i.data, data: i.data, desc: `Incasso ${i.metodo || ''} - rif. ${fMese(i.mese)}${i.nota ? ' (' + i.nota + ')' : ''}`, dare: 0, avere: Number(i.importo) }));
+        mov.sort((a, b) => a.k.localeCompare(b.k) || a.dare - b.dare);
+        let prog = 0; const p = pagatoreDi(id);
+        const w = window.open('', '_blank');
+        w.document.write(`<html><head><meta charset="utf-8"><title>Estratto conto ${y}</title><style>body{font-family:Arial,sans-serif;margin:15mm;font-size:11pt}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:5px}td.n,th.n{text-align:right}</style></head><body>
+            <h3 style="margin:0;">Residenza Servita "Ponte D'Oro" - Estratto conto ${y}</h3>
+            <p>Ospite: <b>${esc(nomeOsp(id))}</b>${p ? ' · Pagatore: <b>' + esc(p.nome) + '</b>' : ''}<br>Emesso il ${fData(isoOggi())}</p>
+            <table><thead><tr><th>Data</th><th>Descrizione</th><th class="n">Addebiti</th><th class="n">Incassi</th><th class="n">Saldo</th></tr></thead><tbody>
+            ${mov.map(m => { prog = r2(prog + m.dare - m.avere); return `<tr><td>${fData(m.data)}</td><td>${esc(m.desc)}</td><td class="n">${m.dare ? euro(m.dare) : ''}</td><td class="n">${m.avere ? euro(m.avere) : ''}</td><td class="n">${euro(prog)}</td></tr>`; }).join('') || '<tr><td colspan="5">Nessun movimento nell\'anno.</td></tr>'}
+            </tbody></table><p><b>Saldo da regolarizzare: ${euro(prog)}</b></p><script>window.onload=function(){window.print();};<\/script></body></html>`);
+        w.document.close();
+    }
+
+    /* ---- esportazione ---- */
+    function esportaCsv() {
+        const da = document.getElementById('ex-da').value, a = document.getElementById('ex-a').value; if (!da || !a || da > a) return alert('Indica un periodo valido.');
+        const q = (t) => '"' + String(t ?? '').replace(/"/g, '""') + '"'; const n = (x) => (Number(x) || 0).toFixed(2).replace('.', ',');
+        const righe = [['Data', 'Tipo', 'Mese di riferimento', 'Ospite', 'Codice fiscale ospite', 'Pagatore', 'Codice fiscale pagatore', 'Descrizione', 'Addebito', 'Incasso']];
+        const cf = (id) => (db.ospiti.find(o => String(o.id) === String(id)) || {}).cf || '';
+        const mov = [];
+        db.add.filter(x => x.mese >= da && x.mese <= a).forEach(x => mov.push({ d: x.mese + '-01', r: ['Addebito', fMese(x.mese), nomeOsp(x.ospite_id), cf(x.ospite_id), (pagatoreDi(x.ospite_id) || {}).nome || '', (pagatoreDi(x.ospite_id) || {}).cf || '', x.descrizione || x.voce, n(x.importo), ''] }));
+        db.inc.filter(x => x.mese >= da && x.mese <= a).forEach(x => mov.push({ d: x.data, r: ['Incasso', fMese(x.mese), nomeOsp(x.ospite_id), cf(x.ospite_id), x.pagatore || '', '', `${x.metodo || ''}${x.nota ? ' - ' + x.nota : ''}`, '', n(x.importo)] }));
+        mov.sort((p, s) => p.d.localeCompare(s.d)).forEach(m => righe.push([fData(m.d)].concat(m.r)));
+        const csv = '﻿' + righe.map(r => r.map(q).join(';')).join('\r\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a'); link.href = url; link.download = `rette_${da}_${a}.csv`; link.click(); URL.revokeObjectURL(url);
+        scriviAudit('ESPORTAZIONE', null, `Esportate le rette dal ${fMese(da)} al ${fMese(a)} (${mov.length} movimenti)`);
+    }
+
+
+    /* ================= FATTURE ELETTRONICHE ================= */
+    let bozze = [];
+    const FC = window.FattureCore;
+    const cfgF = () => db.cfgFatt || {};
+    const cedenteDaCfg = () => { const c = cfgF(); return { denominazione: c.denominazione, piva: c.piva, cf: c.cf, regime: c.regime, indirizzo: c.indirizzo, civico: c.civico, cap: c.cap, comune: c.comune, prov: c.prov,
+        rea_ufficio: c.rea_ufficio, rea_numero: c.rea_numero, rea_liq: 'LN', tel: c.tel, email: c.email, natura: c.natura, riferimento_normativo: c.riferimento_normativo, modalita_pagamento: c.modalita_pagamento, iban: c.iban }; };
+    function riempiSelect(id, mappa, prec) { const el = document.getElementById(id); if (el.options.length > 0) return; el.innerHTML = '<option value="">-- scegli --</option>' + Object.keys(mappa).map(k => `<option value="${k}">${esc(mappa[k])}</option>`).join(''); }
+    function renderFatture() {
+        riempiSelect('ft-regime', FC.REGIMI); riempiSelect('ft-natura', FC.NATURE); riempiSelect('ft-modalita', FC.MODALITA);
+        const c = cfgF(); const imp = document.getElementById('ft-imp');
+        if (!imp.dataset.caricato && Object.keys(c).length) {
+            imp.dataset.caricato = '1';
+            [['denominazione', 'denominazione'], ['piva', 'piva'], ['cf', 'cf'], ['regime', 'regime'], ['natura', 'natura'], ['rif', 'riferimento_normativo'], ['indirizzo', 'indirizzo'], ['civico', 'civico'], ['cap', 'cap'], ['comune', 'comune'], ['prov', 'prov'],
+                ['tel', 'tel'], ['email', 'email'], ['rea-uff', 'rea_ufficio'], ['rea-num', 'rea_numero'], ['modalita', 'modalita_pagamento'], ['iban', 'iban'], ['bollo', 'bollo_modo'], ['prefisso', 'prefisso'], ['suffisso', 'suffisso'], ['pct', 'quota_assistenziale_pct'], ['iva-alb', 'aliquota_alberghiera']]
+                .forEach(([id, k]) => { if (c[k] !== undefined) document.getElementById('ft-' + id).value = c[k]; });
+        }
+        if (!document.getElementById('ft-pct').value && c.quota_assistenziale_pct === undefined) document.getElementById('ft-pct').value = 30;
+        if (!document.getElementById('ft-rif').value && c.riferimento_normativo === undefined) { document.getElementById('ft-rif').value = 'Art.10 DPR 633/72'; if (c.natura === undefined) document.getElementById('ft-natura').value = 'N4'; }
+        const err = FC.validaCedente(cedenteDaCfg());
+        document.getElementById('ft-imp-stato').innerHTML = err.length ? `<span class="chip bad">da completare: ${esc(err.join(', '))}</span>` : '<span class="chip ok">completi</span>';
+        if (!imp.dataset.aperto) { imp.dataset.aperto = '1'; if (err.length) imp.open = true; }
+        const dt = document.getElementById('ft-data'); if (!dt.value) dt.value = isoOggi();
+        const anni = [...new Set(db.fatt.map(f => String(f.anno)).concat([isoOggi().slice(0, 4)]))].sort().reverse(); const sel = document.getElementById('ft-anno'); const prec = sel.value;
+        sel.innerHTML = anni.map(a => `<option>${a}</option>`).join(''); if (prec && anni.includes(prec)) sel.value = prec;
+        renderBozze(); renderRegistroFatture();
+    }
+    async function salvaFatturazione() {
+        const v = (id) => document.getElementById('ft-' + id).value.trim();
+        const rec = { denominazione: v('denominazione'), piva: v('piva').replace(/\s/g, ''), cf: v('cf').toUpperCase().replace(/\s/g, ''), regime: v('regime'), natura: v('natura'), riferimento_normativo: v('rif'), indirizzo: v('indirizzo'), civico: v('civico'), cap: v('cap'),
+            comune: v('comune'), prov: v('prov').toUpperCase(), tel: v('tel'), email: v('email'), rea_ufficio: v('rea-uff').toUpperCase(), rea_numero: v('rea-num'), modalita_pagamento: v('modalita'), iban: v('iban').replace(/\s/g, '').toUpperCase(), bollo_modo: v('bollo') || 'cliente', quota_assistenziale_pct: (v('pct') === '' ? 30 : Math.min(100, Math.max(0, parseFloat(v('pct')) || 0))), aliquota_alberghiera: Number(v('iva-alb')) || 0, prefisso: v('prefisso').replace(/[^A-Za-z0-9]/g, ''), suffisso: v('suffisso').replace(/[^A-Za-z0-9]/g, '') };
+        const err = FC.validaCedente(rec);
+        if (err.length && !confirm('Mancano o non sono validi: ' + err.join(', ') + '.\n\nSalvare comunque? Non potrai emettere fatture finché non sono completi.')) return;
+        try {
+            await fbDb.ref('gestionale_db/rette_fatturazione').update(Object.assign(rec, { aggiornato_il: new Date().toISOString(), aggiornato_da: nomeOp() }));
+            const start = parseInt(v('start'), 10);
+            if (start > 0) { const anno = isoOggi().slice(0, 4); await fbDb.ref('gestionale_db/rette_fatturazione/contatori/' + anno).transaction(c => Math.max(c || 0, start)); document.getElementById('ft-start').value = ''; }
+            const startInv = Math.floor(Number(document.getElementById('ft-start-inv').value) || 0);
+            if (startInv > 0) { await fbDb.ref('gestionale_db/rette_fatturazione/contatori/invio').transaction(c => Math.max(c || 0, startInv)); document.getElementById('ft-start-inv').value = ''; }
+            scriviAudit('MODIFICA', null, 'Aggiornati i dati fiscali per la fatturazione elettronica'); alert('✅ Dati fiscali salvati.');
+        } catch (e) { alert('Salvataggio non riuscito: ' + e.message); }
+    }
+
+    /* ---- bozze ---- */
+    const MESI_IT = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+    const meseEsteso = (m) => { const p = String(m).split('-'); return `${MESI_IT[(+p[1] || 1) - 1]} ${p[0]}`; };
+    /* La descrizione in fattura riporta sempre il mese di riferimento, che cambia da solo di mese in mese */
+    function descrizioneFattura(a) {
+        const giorni = (String(a.descrizione || '').match(/\((\d+\/\d+ giorni)\)/) || [])[1];
+        const nota = String(a.descrizione || '').replace(/\s*\(\d+\/\d+ giorni\)/, '').replace(/\b\d{2}\/\d{4}\b/g, '').replace(/\s{2,}/g, ' ').trim();
+        const base = (a.voce === 'Retta') ? 'Retta mensile' : ((nota && nota !== 'Retta') ? nota : (a.voce || 'Servizio'));
+        return `${base} - ${meseEsteso(a.mese)}${giorni ? ` (${giorni})` : ''}`;
+    }
+    /* La retta si divide in quota assistenziale (30% di default) e quota alberghiera (il resto); gli altri addebiti restano su una riga sola */
+    function righeFattura(a, imp) {
+        if (a.voce !== 'Retta') return [{ descrizione: descrizioneFattura(a), importo: imp, addebito_id: String(a.id) }];
+        const pct = cfgF().quota_assistenziale_pct !== undefined ? Number(cfgF().quota_assistenziale_pct) : 30;
+        const giorni = (String(a.descrizione || '').match(/\((\d+\/\d+ giorni)\)/) || [])[1];
+        const coda = ` ${meseEsteso(a.mese)} Residenza ponte d'oro${giorni ? ` (${giorni})` : ''}`;
+        const ass = r2(imp * pct / 100), alb = r2(imp - ass);
+        return [{ descrizione: 'Quota Assistenziale' + coda, importo: ass, addebito_id: String(a.id), tipo: 'assistenziale' },
+            { descrizione: 'Quota Alberghiera' + coda, importo: alb, addebito_id: String(a.id), tipo: 'alberghiera', aliquota: Number(cfgF().aliquota_alberghiera) || 0 }];
+    }
+    const spezzaNome = (n) => { const p = String(n || '').trim().split(/\s+/); return p.length < 2 ? { nome: '', cognome: p[0] || '' } : { nome: p[0], cognome: p.slice(1).join(' ') }; };
+    function preparaFatture() {
+        const err = FC.validaCedente(cedenteDaCfg());
+        if (err.length) { document.getElementById('ft-imp').open = true; return alert('Prima completa i dati fiscali della struttura: ' + err.join(', ') + '.'); }
+        bozze = [];
+        db.ospiti.forEach(o => {
+            const add = addebitiDi(o.id, mese).filter(a => !a.fatture && !a.fuori_fattura && Number(a.importo) > 0);
+            const extraFuori = somma(addebitiDi(o.id, mese).filter(a => a.fuori_fattura));
+            if (!add.length) return;
+            const r = rettaDi(o.id); const pag = ((r && r.pagatori) || []).filter(p => p && p.nome);
+            if (!pag.length) { bozze.push({ o, add, extraFuori, mancaPagatore: true }); return; }
+            const res = o.residenza || {}; let resto = add.map(a => r2(Number(a.importo)));
+            pag.forEach((p, i) => {
+                const ultimo = i === pag.length - 1; const q = (Number(p.quota) || 100) / 100;
+                const righe = [].concat(...add.map((a, k) => { const imp = ultimo ? resto[k] : r2(Number(a.importo) * q); resto[k] = r2(resto[k] - imp); return righeFattura(a, imp); })).filter(r => r.importo > 0);
+                const sp = spezzaNome(p.nome);
+                bozze.push({ o, add, extraFuori, p, idx: i, righe, scadenza: add.map(a => a.scadenza).filter(Boolean).sort()[0] || '', sel: true,
+                    f: { cognome: p.cognome || sp.cognome, nome: p.nome_fatt || sp.nome, cf: p.cf || '', indirizzo: p.indirizzo || res.indirizzo || '', cap: p.cap || res.cap || '', comune: p.comune || res.comune || '', prov: p.prov || res.prov || '' } });
+            });
+        });
+        renderBozze();
+        if (!bozze.length) alert('Nessun addebito da fatturare per ' + fMese(mese) + ' (sono già stati fatturati oppure non ci sono addebiti).');
+    }
+    const erroriBozza = (b) => b.mancaPagatore ? ['manca il pagatore (scheda «Retta e pagatori»)'] : FC.validaCommittente(b.f);
+    function renderBozze() {
+        const t = document.getElementById('ft-bozze'); const az = document.getElementById('ft-azioni-bozze');
+        if (!bozze.length) { t.innerHTML = ''; az.style.display = 'none'; return; }
+        az.style.display = 'block';
+        t.innerHTML = '<thead><tr><th></th><th>Ospite / voci</th><th>Cognome</th><th>Nome</th><th>Codice fiscale</th><th>Indirizzo</th><th>CAP</th><th>Comune</th><th>Prov.</th><th class="n">Importo</th><th>Controllo</th></tr></thead><tbody>'
+            + bozze.map((b, i) => {
+                if (b.mancaPagatore) return `<tr><td></td><td><b>${esc(b.o.nome)}</b></td><td colspan="8"></td><td><span class="chip bad">manca il pagatore</span></td></tr>`;
+                const tot = r2(b.righe.reduce((s, r) => s + r.importo, 0)); const e = erroriBozza(b);
+                const inp = (k, w) => `<input type="text" value="${esc(b.f[k])}" style="width:${w}px;" oninput="ftCampo(${i},'${k}',this.value)">`;
+                return `<tr><td><input type="checkbox" ${b.sel ? 'checked' : ''} onchange="bozze[${i}].sel=this.checked"></td><td><b>${esc(b.o.nome)}</b><br><small>${esc(b.righe.map(r => r.descrizione).join('; '))}</small>${(b.p.quota && b.p.quota < 100) ? `<br><small>quota ${b.p.quota}%</small>` : ''}${b.extraFuori > 0 && i === bozze.findIndex(z => z.o === b.o) ? `<br><small style="color:#92400e;">+ ${euro(b.extraFuori)} di spese extra fuori fattura (da incassare insieme alla retta)</small>` : ''}</td>
+                    <td>${inp('cognome', 110)}</td><td>${inp('nome', 90)}</td><td>${inp('cf', 150)}</td><td>${inp('indirizzo', 160)}</td><td>${inp('cap', 60)}</td><td>${inp('comune', 100)}</td><td>${inp('prov', 36)}</td>
+                    <td class="n"><b>${euro(tot)}</b></td><td id="ft-ctl-${i}">${e.length ? `<span class="chip bad">${esc(e.join(', '))}</span>` : '<span class="chip ok">ok</span>'}</td></tr>`;
+            }).join('') + '</tbody>';
+    }
+    function ftCampo(i, k, v) {
+        bozze[i].f[k] = k === 'cf' || k === 'prov' ? v.toUpperCase() : v;
+        const e = erroriBozza(bozze[i]); document.getElementById('ft-ctl-' + i).innerHTML = e.length ? `<span class="chip bad">${esc(e.join(', '))}</span>` : '<span class="chip ok">ok</span>';
+    }
+
+    /* ---- emissione ---- */
+    const contatore = (nome) => fbDb.ref('gestionale_db/rette_fatturazione/contatori/' + nome).transaction(c => (c || 0) + 1).then(r => { if (!r.committed) throw new Error('numerazione non riuscita'); return r.snapshot.val(); });
+    async function emettiFatture() {
+        const c = cedenteDaCfg(); const err = FC.validaCedente(c); if (err.length) return alert('Dati fiscali incompleti: ' + err.join(', '));
+        const data = document.getElementById('ft-data').value; if (!data) return alert('Indica la data della fattura.');
+        const anno = data.slice(0, 4);
+        const gruppi = {}; bozze.forEach(b => { (gruppi[b.o.id] = gruppi[b.o.id] || []).push(b); });
+        const emettibili = [], scartati = [];
+        Object.values(gruppi).forEach(g => {
+            const nome = g[0].o.nome;
+            if (g.some(b => b.mancaPagatore)) return scartati.push(nome + ': manca il pagatore');
+            if (!g.some(b => b.sel)) return;
+            if (!g.every(b => b.sel)) return scartati.push(nome + ': con più pagatori vanno selezionate tutte le righe insieme');
+            const e = g.map(erroriBozza).find(x => x.length); if (e) return scartati.push(nome + ': ' + e.join(', '));
+            emettibili.push(g);
+        });
+        if (!emettibili.length) return alert('Nessuna fattura emettibile.' + (scartati.length ? '\n\n' + scartati.join('\n') : ''));
+        const ultima = db.fatt.filter(f => String(f.anno) === anno).map(f => f.data).sort().pop();
+        if (ultima && data < ultima && !confirm(`Esiste già una fattura del ${fData(ultima)}: con la data ${fData(data)} la numerazione non seguirebbe l'ordine cronologico. Continuare?`)) return;
+        const nF = emettibili.reduce((s, g) => s + g.length, 0);
+        if (!confirm(`Emettere ${nF} fatture con data ${fData(data)}?\n\nUna fattura emessa non si può cancellare.` + (scartati.length ? '\n\nSaltate:\n' + scartati.join('\n') : ''))) return;
+        const modo = cfgF().bollo_modo || 'cliente'; const prefisso = cfgF().prefisso || ''; const suffisso = cfgF().suffisso || ''; let fatte = 0, tot = 0;
+        try {
+            for (const g of emettibili) {
+                const ids = [];
+                for (const b of g) {
+                    const n = await contatore(anno), inv = await contatore('invio'); const id = nuovoId();
+                    const rec = { id, anno: Number(anno), progressivo: n, numero: `${prefisso}${n}/${suffisso || anno}`, data, ospite_id: String(b.o.id), ospite_nome: b.o.nome, mese,
+                        committente: { cf: b.f.cf.trim().toUpperCase(), nome: b.f.nome.trim(), cognome: b.f.cognome.trim(), indirizzo: b.f.indirizzo.trim(), cap: b.f.cap.trim(), comune: b.f.comune.trim(), prov: b.f.prov.trim().toUpperCase() },
+                        righe: b.righe.map(r => ({ descrizione: r.descrizione, importo: r.importo, addebito_id: r.addebito_id, aliquota: r.aliquota || 0 })), natura: c.natura, riferimento_normativo: c.riferimento_normativo, bollo: { modo },
+                        pagamento: { modalita: c.modalita_pagamento, scadenza: b.scadenza || '', iban: c.iban || '' }, causale: `Servizio residenziale per ${b.o.nome} - ${meseEsteso(mese)}`,
+                        cedente: c, progressivo_invio: inv, inviata: false, creata_da: nomeOp(), creata_il: new Date().toISOString() };
+                    rec.importo_totale = FC.totali(rec).totale;
+                    await fbDb.ref('gestionale_db/rette_fatture/' + id).set(JSON.parse(JSON.stringify(rec)));
+                    ids.push(id); fatte++; tot += rec.importo_totale;
+                    // salva i dati di fatturazione del pagatore per i mesi successivi
+                    const r = rettaDi(b.o.id); if (r && r.pagatori) await fbDb.ref(`gestionale_db/rette/${b.o.id}/pagatori/${b.idx}`).update({ cognome: rec.committente.cognome, nome_fatt: rec.committente.nome, cf: rec.committente.cf, indirizzo: rec.committente.indirizzo, cap: rec.committente.cap, comune: rec.committente.comune, prov: rec.committente.prov });
+                }
+                const upd = {}; g[0].add.forEach(a => ids.forEach(fid => { upd[`${a.id}/fatture/${fid}`] = true; }));
+                await fbDb.ref('gestionale_db/rette_addebiti').update(upd);
+            }
+            scriviAudit('INSERIMENTO', null, `Emesse ${fatte} fatture elettroniche (${fMese(mese)}), totale ${euro(tot)}`);
+            bozze = []; renderFatture(); alert(`✅ Emesse ${fatte} fatture. Le trovi nel registro qui sotto: scarica i file XML.` + (scartati.length ? '\n\nNon emesse:\n' + scartati.join('\n') : ''));
+        } catch (e) { alert('Emissione interrotta: ' + e.message + (fatte ? `\n\nGià emesse ${fatte} fatture: controlla il registro prima di riprovare.` : '')); renderFatture(); }
+    }
+
+    /* ---- registro ---- */
+    function renderRegistroFatture() {
+        const anno = document.getElementById('ft-anno').value; const l = db.fatt.filter(f => String(f.anno) === anno).sort((a, b) => b.progressivo - a.progressivo);
+        const tot = r2(l.reduce((s, f) => s + (Number(f.importo_totale) || 0), 0));
+        document.getElementById('ft-registro').innerHTML = '<thead><tr><th>N.</th><th>Data</th><th>Intestata a</th><th>Ospite</th><th class="n">Importo</th><th>File</th><th>Invio al SdI</th><th class="no-print">Azioni</th></tr></thead><tbody>'
+            + (l.length ? l.map(f => `<tr><td><b>${esc(f.numero)}</b></td><td>${fData(f.data)}</td><td>${esc(f.committente.cognome + ' ' + f.committente.nome)}</td><td>${esc(f.ospite_nome)}<br><small>${fMese(f.mese)}</small></td><td class="n">${euro(f.importo_totale)}</td>
+                <td><small>${esc(FC.nomeFile(f))}</small></td><td>${f.inviata ? `<span class="chip ok">Inviata il ${fData(f.inviata_il)}</span>` : '<span class="chip warn">Da inviare</span>'}</td>
+                <td class="no-print" style="white-space:nowrap;"><button class="btn btn-primary btn-sm" onclick="scaricaXml('${f.id}')">⬇️ XML</button> <button class="btn btn-warning btn-sm" onclick="stampaFattura('${f.id}')">🖨️ Copia</button> ${f.inviata ? '' : `<button class="btn btn-success btn-sm" onclick="segnaInviata('${f.id}')">✔ Inviata</button>`}</td></tr>`).join('')
+                + `<tr><td colspan="4"><b>Totale ${esc(anno)}</b></td><td class="n"><b>${euro(tot)}</b></td><td colspan="3"></td></tr>`
+                : '<tr><td colspan="8" style="text-align:center;padding:16px;color:#64748b;">Nessuna fattura emessa.</td></tr>') + '</tbody>';
+    }
+    const fatturaById = (id) => db.fatt.find(f => String(f.id) === String(id));
+    function scarica(nome, testo) { const url = URL.createObjectURL(new Blob([testo], { type: 'application/xml;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
+    function scaricaXml(id) { const f = fatturaById(id); if (!f) return; scarica(FC.nomeFile(f), FC.costruisciXml(f)); scriviAudit('ESPORTAZIONE', f.ospite_id, `Scaricato l'XML della fattura ${f.numero}`); }
+    async function scaricaTutteXml() {
+        const anno = document.getElementById('ft-anno').value; const l = db.fatt.filter(f => String(f.anno) === anno).sort((a, b) => a.progressivo - b.progressivo);
+        if (!l.length) return alert('Nessuna fattura da scaricare.');
+        if (l.length > 1 && !confirm(`Verranno scaricati ${l.length} file. Se il browser chiede il permesso di scaricare più file, consentilo.`)) return;
+        for (const f of l) { scarica(FC.nomeFile(f), FC.costruisciXml(f)); await new Promise(r => setTimeout(r, 400)); }
+        scriviAudit('ESPORTAZIONE', null, `Scaricati ${l.length} XML di fatture ${anno}`);
+    }
+    function segnaInviata(id) {
+        const f = fatturaById(id); if (!f) return; const d = prompt('Data di invio al Sistema di Interscambio (AAAA-MM-GG):', isoOggi()); if (!d) return;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return alert('Data non valida.');
+        fbDb.ref('gestionale_db/rette_fatture/' + id).update({ inviata: true, inviata_il: d, inviata_segnata_da: nomeOp() }).then(() => scriviAudit('MODIFICA', f.ospite_id, `Fattura ${f.numero} segnata come inviata al SdI il ${fData(d)}`));
+    }
+    function stampaFattura(id) {
+        const f = fatturaById(id); if (!f) return; const T = FC.totali(f); const c = f.cedente, m = f.committente;
+        const w = window.open('', '_blank');
+        w.document.write(`<html><head><meta charset="utf-8"><title>Fattura ${esc(f.numero)}</title><style>body{font-family:Arial,sans-serif;margin:15mm;font-size:11pt}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #999;padding:6px}td.n,th.n{text-align:right}.box{border:1px solid #999;padding:8px;flex:1}</style></head><body>
+            <p style="font-size:9pt;color:#555;margin:0 0 8px;">Copia di cortesia della fattura elettronica trasmessa tramite il Sistema di Interscambio. Il documento fiscalmente valido è il file XML.</p>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">${window.LOGO_PAT ? `<img src="${window.LOGO_PAT}" alt="PAT S.r.l.s." style="height:72px;">` : '<span></span>'}<div style="text-align:right;font-size:10pt;color:#444;">FATTURA</div></div>
+            <div style="display:flex;gap:12px;"><div class="box"><b>${esc(c.denominazione)}</b><br>${esc(c.indirizzo)} ${esc(c.civico || '')}<br>${esc(c.cap)} ${esc(c.comune)} (${esc(c.prov)})<br>P.IVA ${esc(c.piva)}${c.cf ? ' · C.F. ' + esc(c.cf) : ''}${c.tel ? '<br>Tel. ' + esc(c.tel) : ''}</div>
+            <div class="box"><small>Intestata a</small><br><b>${esc(m.cognome + ' ' + m.nome)}</b><br>${esc(m.indirizzo)}<br>${esc(m.cap)} ${esc(m.comune)} ${m.prov ? '(' + esc(m.prov) + ')' : ''}<br>C.F. ${esc(m.cf)}</div></div>
+            <h3>Fattura n. ${esc(f.numero)} del ${fData(f.data)}</h3><p>${esc(f.causale || '')}</p>
+            <table><thead><tr><th>Descrizione</th><th class="n">Importo</th></tr></thead><tbody>${f.righe.map(r => `<tr><td>${esc(r.descrizione)}</td><td class="n">${euro(r.importo)}</td></tr>`).join('')}${T.bolloCliente ? `<tr><td>Imposta di bollo</td><td class="n">${euro(2)}</td></tr>` : ''}${T.imposta ? `<tr><td>IVA sulla parte imponibile</td><td class="n">${euro(T.imposta)}</td></tr>` : ''}</tbody></table>
+            <p><small>Esenzioni IVA ${euro(T.esente)} - ${esc(f.natura)} - ${esc(f.riferimento_normativo)}${T.bollo ? `<br>Bollo ${euro(2)} - assolto ai sensi del Decreto MEF 28 dicembre 2018${T.bolloCliente ? '' : ' (a carico della struttura)'}` : ''}</small></p>
+            <p style="font-size:13pt;"><b>Totale documento: ${euro(T.totale)}</b></p>
+            <p>Pagamento: ${esc(FC.MODALITA[f.pagamento.modalita] || '')}${f.pagamento.scadenza ? ' entro il ' + fData(f.pagamento.scadenza) : ''}${f.pagamento.iban ? '<br>IBAN ' + esc(f.pagamento.iban) : ''}</p>
+            <script>window.onload=function(){window.print();};<\/script></body></html>`);
+        w.document.close();
+    }
+
+    /* ---- render ---- */
+    function render() {
+        document.querySelectorAll('.lbl-mese').forEach(e => e.innerText = fMese(mese));
+        document.getElementById('cfg-giorno').value = giornoScad();
+        if (tab === 'mese') renderMese(); else if (tab === 'solleciti') renderSolleciti(); else if (tab === 'fatture') renderFatture();
+    }
+    function renderMese() {
+        document.getElementById('mese-sel').value = mese;
+        const oggi = isoOggi(); let tAdd = 0, tInc = 0, tArr = 0, nScad = 0;
+        const ospiti = db.ospiti.filter(o => o.fine_servizio !== true || frazionePresenza(o, mese).f > 0 || addebitiDi(o.id, mese).length)
+            .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+        let h = '<thead><tr><th>Ospite</th><th class="n">Retta mensile</th><th class="n">Addebitato</th><th class="n">Incassato</th><th class="n">Saldo mese</th><th class="n">Arretrato</th><th>Scadenza</th><th>Stato</th><th class="no-print">Azioni</th></tr></thead><tbody>';
+        ospiti.forEach(o => {
+            const r = rettaDi(o.id); const add = somma(addebitiDi(o.id, mese)), inc = somma(incassiDi(o.id, mese));
+            const sm = r2(add - inc), arretrato = r2(saldoFinoA(o.id, mese) - sm); const sc = scadenzaMese(o.id, mese);
+            tAdd += add; tInc += inc; if (arretrato > 0) tArr += arretrato;
+            let st;
+            if (!add && !inc) st = '<span class="chip muted">Non generata</span>';
+            else if (sm <= 0.004) st = '<span class="chip ok">Saldata</span>';
+            else if (sc && sc < oggi) { st = '<span class="chip bad">Scaduta</span>'; nScad++; }
+            else st = '<span class="chip warn">Da incassare</span>';
+            h += `<tr><td><b>${esc(o.nome)}</b>${o.fine_servizio === true ? ' <small>(dimesso)</small>' : ''}</td><td class="n">${r && r.importo_mensile ? euro(r.importo_mensile) : '<span class="chip warn">Manca</span>'}</td><td class="n">${euro(add)}</td><td class="n">${euro(inc)}</td><td class="n"><b>${euro(sm)}</b></td><td class="n">${arretrato > 0.004 ? '<b style="color:#991b1b;">' + euro(arretrato) + '</b>' : '-'}</td><td>${fData(sc)}</td><td>${st}</td><td class="no-print"><button class="btn btn-outline btn-sm" onclick="estrattoConto('${esc(o.id)}')">Estratto conto</button></td></tr>`;
+        });
+        document.getElementById('tab-riepilogo').innerHTML = h + '</tbody>';
+        document.getElementById('tiles-mese').innerHTML = `<div class="tile"><small>Addebitato nel mese</small><b>${euro(tAdd)}</b></div><div class="tile"><small>Incassato (riferito al mese)</small><b style="color:#0f4a45;">${euro(tInc)}</b></div><div class="tile"><small>Da incassare nel mese</small><b style="color:#78350f;">${euro(Math.max(0, r2(tAdd - tInc)))}</b></div><div class="tile"><small>Arretrati complessivi</small><b style="color:#991b1b;">${euro(tArr)}</b></div><div class="tile"><small>Posizioni scadute</small><b style="color:#991b1b;">${nScad}</b></div>`;
+        const mov = [];
+        db.add.filter(a => a.mese === mese).forEach(a => mov.push({ k: a.mese + '-00', tipo: 'Addebito', nodo: 'rette_addebiti', x: a, desc: a.descrizione || a.voce, data: a.mese + '-01', imp: a.importo, extra: 'scad. ' + fData(a.scadenza) + (a.fuori_fattura ? ' · fuori fattura' : '') }));
+        db.inc.filter(i => i.mese === mese).forEach(i => mov.push({ k: i.data, tipo: 'Incasso', nodo: 'rette_incassi', x: i, desc: i.nota || '', data: i.data, imp: i.importo, extra: `${i.metodo || ''}${i.pagatore ? ' · ' + i.pagatore : ''}` }));
+        mov.sort((a, b) => a.k.localeCompare(b.k));
+        document.getElementById('tab-movimenti-mese').innerHTML = '<thead><tr><th>Data</th><th>Tipo</th><th>Ospite</th><th>Descrizione</th><th class="n">Importo</th><th>Dettaglio</th><th class="no-print">Azioni</th></tr></thead><tbody>'
+            + (mov.length ? mov.map(m => `<tr><td>${fData(m.data)}</td><td><span class="chip ${m.tipo === 'Incasso' ? 'ok' : 'muted'}">${m.tipo}</span></td><td>${esc(nomeOsp(m.x.ospite_id))}</td><td>${esc(m.desc)}</td><td class="n">${euro(m.imp)}</td><td>${esc(m.extra)}</td><td class="no-print"><button class="btn btn-danger btn-sm" onclick="eliminaMov('${m.nodo}', ${Number(m.x.id)})">🗑️</button></td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center; padding:14px; color:#64748b;">Nessun movimento nel mese.</td></tr>') + '</tbody>';
+    }
+    function renderSolleciti() {
+        const l = dovuti();
+        document.getElementById('tab-solleciti').innerHTML = '<thead><tr><th>Ospite</th><th>Pagatore</th><th class="n">Saldo scaduto</th><th>Scaduto dal</th><th>Giorni di ritardo</th><th>Solleciti inviati</th><th class="no-print">Azioni</th></tr></thead><tbody>'
+            + (l.length ? l.map(d => { const gg = Math.floor((new Date(isoOggi()) - new Date(d.primaScad)) / 86400000); const p = pagatoreDi(d.o.id);
+                return `<tr><td><b>${esc(d.o.nome)}</b></td><td>${esc(p ? p.nome : '-')}${p && p.contatto ? '<br><small>' + esc(p.contatto) + '</small>' : ''}</td><td class="n"><b style="color:#991b1b;">${euro(d.saldo)}</b></td><td>${fData(d.primaScad)}</td><td>${gg} gg</td><td>${d.solls.length ? d.solls.length + ' (ultimo ' + fData(d.solls[0].data) + ')' : 'nessuno'}</td><td class="no-print"><button class="btn btn-primary btn-sm" onclick="stampaSollecito('${esc(d.o.id)}')">🖨️ Stampa sollecito</button></td></tr>`; }).join('')
+                : '<tr><td colspan="7" style="text-align:center; padding:18px; color:#047857;">✅ Nessuna posizione scaduta.</td></tr>') + '</tbody>';
+    }
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

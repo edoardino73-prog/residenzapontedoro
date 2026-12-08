@@ -2,6 +2,15 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Anagrafica Ospiti & Consenso Privacy - Residenza Ponte D'Oro</title>
     
@@ -9,8 +18,11 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="comuni_alloggiati.js"></script>
+    <script src="cie_import.js"></script>
+    <script src="documenti_ospite.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
 
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f6f9; color: #2c3e50; }
@@ -73,7 +85,9 @@
             .no-print { display: none !important; }
             body { background: white; padding: 0; }
             .page-container { display: none !important; }
-            #foglio-stampa-container { display: block !important; padding: 15mm 20mm; font-family: 'Times New Roman', serif; font-size: 11.5pt; line-height: 1.45; color: #000; }
+            @page { size: A4 portrait; margin: 12mm 15mm; }
+            #foglio-stampa-container { display: block !important; padding: 0; font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.38; color: #000; }
+            #foglio-stampa-container table { page-break-inside: avoid; }
         }
     </style>
 </head>
@@ -166,32 +180,39 @@
                 <div class="form-group"><label>Foto Tessera</label><input type="file" id="osp_file_foto" accept="image/*"></div>
                 <div class="form-group"><label>Cognome * (Alloggiati)</label><input type="text" id="osp_cognome" class="req-alloggiati-rosa" placeholder="Es. Rossi"></div>
                 <div class="form-group"><label>Nome * (Alloggiati)</label><input type="text" id="osp_nome" class="req-alloggiati-rosa" placeholder="Es. Mario"></div>
-                <div class="form-group" style="flex:0.4;"><label>Sesso * (Alloggiati)</label><select id="osp_sesso" class="req-alloggiati-rosa"><option value="1">1 - Maschio (M)</option><option value="2">2 - Femmina (F)</option></select></div>
+                <div class="form-group" style="flex:0.4;"><label>Sesso * (Alloggiati)</label><select id="osp_sesso" class="req-alloggiati-rosa" onchange="this.dataset.toccato=1"><option value="1">1 - Maschio (M)</option><option value="2">2 - Femmina (F)</option></select></div>
             </div>
             <div class="form-row">
-                <div class="form-group"><label>Codice Fiscale * (Alloggiati)</label><input type="text" id="osp_cf" class="req-alloggiati-rosa" maxlength="16" placeholder="Codice Fiscale 16 Caratteri"></div>
+                <div class="form-group"><label>Codice Fiscale * (Alloggiati)</label><input type="text" id="osp_cf" class="req-alloggiati-rosa" maxlength="16" onchange="compilaDaCodiceFiscale()" placeholder="Codice Fiscale 16 Caratteri"></div>
                 <div class="form-group"><label>Data di Nascita * (Alloggiati)</label><input type="date" id="osp_dob" class="req-alloggiati-rosa"></div>
                 <div class="form-group"><label>Comune di Nascita * (Alloggiati)</label><input type="text" id="osp_comune_nas" class="req-alloggiati-rosa" placeholder="Es. Terni"></div>
                 <div class="form-group" style="flex:0.3;"><label>Prov. * (Alloggiati)</label><input type="text" id="osp_prov_nas" class="req-alloggiati-rosa" maxlength="2" placeholder="TR"></div>
-                <div class="form-group"><label>Cod. ISTAT Nascita * (Alloggiati)</label><input type="text" id="osp_cod_nas" class="req-alloggiati-rosa" placeholder="Es. 100055032"></div>
-            </div>
-            <div class="form-row">
-                <div class="form-group"><label>Cod. Stato di Nascita (Alloggiati) <small>- vuoto = Italia</small></label><input type="text" id="osp_stato_nas" maxlength="9" placeholder="100000100 = Italia. Per nati all'estero: codice dello Stato"></div>
-                <div class="form-group"><label>Cod. Cittadinanza (Alloggiati) <small>- vuoto = Italia</small></label><input type="text" id="osp_cittadinanza" maxlength="9" placeholder="100000100 = Italia"></div>
+                <div class="form-group"><label>Codice Comune/Stato Nascita * (Alloggiati, 9 cifre)</label><input type="text" id="osp_cod_nas" class="req-alloggiati-rosa" maxlength="9" placeholder="Si compila scegliendo il comune"></div>
+                <div class="form-group"><label>Cittadinanza * (Alloggiati)</label><input type="text" id="osp_cittadinanza" class="req-alloggiati-rosa" placeholder="Es. Italia"><input type="hidden" id="osp_cod_cittadinanza"></div>
             </div>
             <div class="form-row">
                 <div class="form-group"><label>Indirizzo di Residenza</label><input type="text" id="osp_indirizzo" placeholder="Via/Piazza e civico"></div>
                 <div class="form-group"><label>Comune di Residenza</label><input type="text" id="osp_comune_res" placeholder="Es. Terni"></div>
                 <div class="form-group" style="flex:0.3;"><label>Prov.</label><input type="text" id="osp_prov_res" maxlength="2" placeholder="TR"></div>
-                <div class="form-group"><label>Cod. ISTAT Residenza</label><input type="text" id="osp_cod_res" placeholder="Es. 100055032"></div>
+                <div class="form-group"><label>Codice Comune Residenza (Alloggiati, 9 cifre)</label><input type="text" id="osp_cod_res" maxlength="9" placeholder="Si compila scegliendo il comune"></div>
                 <div class="form-group"><label>Data Ingresso in Struttura * (Alloggiati)</label><input type="date" id="osp_ingresso" class="req-alloggiati-rosa"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Tipo di Posto *</label>
+                    <select id="osp_tipo_posto" onchange="aggiornaCampiTipoPosto()">
+                        <option value="ORDINARIO">Posto ordinario (a contratto)</option>
+                        <option value="PRONTA_ACCOGLIENZA">Pronta accoglienza (temporanea)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="box_giorni_pronta" style="display:none;"><label>Durata massima permanenza (giorni) * <small>(da Regolamento interno)</small></label><input type="number" id="osp_giorni_pronta" min="1" max="365" placeholder="Es. 30"></div>
+                <div class="form-group"><label>Certificato MMG di autosufficienza - data rilascio <small>(richiesto all'ingresso)</small></label><input type="date" id="osp_cert_autosuff"></div>
             </div>
             <div class="form-row">
                 <div class="form-group"><label>Tipo Documento Identità * (Alloggiati)</label><select id="osp_doc_tipo" class="req-alloggiati-rosa"><option>Carta d'Identità</option><option>CIE</option><option>Passaporto</option><option>Patente</option></select></div>
                 <div class="form-group"><label>Numero Documento * (Alloggiati)</label><input type="text" id="osp_doc_num" class="req-alloggiati-rosa" placeholder="Numero doc."></div>
                 <div class="form-group"><label>Comune Rilascio Doc. * (Alloggiati)</label><input type="text" id="osp_doc_comune" class="req-alloggiati-rosa" placeholder="Comune rilascio"></div>
                 <div class="form-group" style="flex:0.3;"><label>Prov. * (Alloggiati)</label><input type="text" id="osp_doc_prov" class="req-alloggiati-rosa" maxlength="2" placeholder="TR"></div>
-                <div class="form-group"><label>Cod. ISTAT Rilascio * (Alloggiati)</label><input type="text" id="osp_doc_cod_comune" class="req-alloggiati-rosa" placeholder="Es. 100055032"></div>
+                <div class="form-group"><label>Codice Comune Rilascio Doc. * (Alloggiati, 9 cifre)</label><input type="text" id="osp_doc_cod_comune" class="req-alloggiati-rosa" maxlength="9" placeholder="Si compila scegliendo il comune"></div>
                 <div class="form-group"><label>Scadenza Doc. *</label><input type="date" id="osp_doc_scadenza"></div>
             </div>
 
@@ -219,9 +240,8 @@
                 <div class="privacy-item">
                     <input type="checkbox" id="chk_privacy_dati" checked>
                     <div class="privacy-item-text">
-                        <strong>A) Trattamento dei Dati Personali e Particolari / Sanitari (Art. 6 e 9 GDPR):</strong>
-                        Acconsente al trattamento dei dati anagrafici, biometrici, clinici e anamnestici strettamente necessari per l'erogazione delle cure quotidiane, la somministrazione terapeutica, la redazione del P.A.I. e la comunicazione con il SSN/MMG.
-                    </div>
+                        <strong>A) Presa visione dell'informativa sul trattamento dei dati (artt. 13-14 GDPR):</strong>
+                        Dichiara di aver ricevuto l'informativa. Il trattamento dei dati anagrafici, sanitari e anamnestici per cura, assistenza e adempimenti di legge si fonda sull'art. 9.2.h GDPR e sul contratto: <u>non richiede consenso</u> (Garante, 7 marzo 2019).</div>
                 </div>
                 <div class="privacy-item">
                     <input type="checkbox" id="chk_consenso_cure" checked>
@@ -240,9 +260,29 @@
                 <div class="privacy-item">
                     <input type="checkbox" id="chk_privacy_comunicazioni" checked>
                     <div class="privacy-item-text">
-                        <strong>D) Comunicazione dei Dati Clinici ai Referenti Designati (Art. 84 D.Lgs. 196/2003):</strong>
+                        <strong>D) Delega alla comunicazione dei dati clinici ai Referenti Designati (art. 6.1.a e 9.2.a GDPR – Allegato E):</strong>
                         Autorizza la direzione sanitaria e il personale a fornire aggiornamenti sul decorso della salute ai familiari o all'Amministratore di Sostegno sopra censiti.
                     </div>
+                </div>
+                <div class="privacy-item">
+                    <input type="checkbox" id="chk_privacy_portale">
+                    <div class="privacy-item-text">
+                        <strong>E) Portale Familiari (facoltativo – art. 6.1.a GDPR):</strong>
+                        Acconsente a che i familiari autorizzati vedano sul portale i contenuti dell'ospite pubblicati dalla struttura. Revocabile in ogni momento; il rifiuto non incide sull'ospitalità.
+                    </div>
+                </div>
+                <div class="privacy-item">
+                    <input type="checkbox" id="chk_privacy_promo">
+                    <div class="privacy-item-text">
+                        <strong>F) Foto e video promozionali (facoltativo – art. 6.1.a GDPR):</strong>
+                        Acconsente alla pubblicazione di immagini riconoscibili su sito, social e materiale promozionale della Residenza (modulo: Allegato E del Manuale Privacy). Revocabile in ogni momento.
+                    </div>
+                </div>
+                <div class="privacy-item" style="display:block;">
+                    <strong>Informativa privacy (Allegato B del Manuale) consegnata il:</strong>
+                    <input type="date" id="inp_informativa_data" style="width:auto; padding:4px;"> a:
+                    <input type="text" id="inp_informativa_a" placeholder="ospite / nome del rappresentante legale" style="width:280px; padding:4px;">
+                    <div style="font-size:11px; color:#64748b; margin-top:4px;">La consegna dell'informativa è obbligatoria (artt. 13-14 GDPR) e non è un consenso. Il Manuale Privacy segnala in dashboard gli ospiti senza informativa registrata.</div>
                 </div>
 
                 <!-- STATO FIRMA DIGITALIZZATA -->
@@ -258,29 +298,9 @@
             </div>
 
             <!-- SEZIONE 4: DOCUMENTI CARTACEI CON MINIATURA APRIBILE E STAMPABILE -->
-            <div class="form-section-title">4. Documenti Cartacei e Allegati (Miniature Apribili & Stampabili)</div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label>📎 Documento d'Identità</label>
-                    <input type="file" id="osp_file_doc" accept="image/*,application/pdf">
-                    <div id="thumb_box_doc"></div>
-                </div>
-                <div class="form-group">
-                    <label>📎 Tessera Sanitaria</label>
-                    <input type="file" id="osp_file_ts" accept="image/*,application/pdf">
-                    <div id="thumb_box_ts"></div>
-                </div>
-                <div class="form-group">
-                    <label>📎 Certificato Medico / Autosufficienza</label>
-                    <input type="file" id="osp_file_cert" accept="image/*,application/pdf">
-                    <div id="thumb_box_cert"></div>
-                </div>
-                <div class="form-group">
-                    <label>📎 Contratto d'Ingresso Firmato</label>
-                    <input type="file" id="osp_file_contratto" accept="image/*,application/pdf">
-                    <div id="thumb_box_contratto"></div>
-                </div>
-            </div>
+            <div class="form-section-title">4. Documenti dell'ospite (scegli il tipo dal menu e acquisisci foto o PDF)</div>
+            <div id="docosp_box"></div>
+            <script>DocOspite.monta('docosp_box');</script>
 
             <div style="display:flex; gap:10px; margin-top:20px;">
                 <button class="btn btn-success" id="btn_salva_ospite" onclick="salvaOspiteCompleto()" style="flex:3;">💾 Salva Scheda e Consensi</button>
@@ -290,23 +310,11 @@
         </div>
 
         <!-- TABELLA OSPITI REGISTRATI -->
-        <h3>Elenco Fascicoli Anagrafici Registrati (In Struttura)</h3>
-        <table>
-            <thead>
-                <tr>
-                    <th>Foto</th>
-                    <th>Nominativo e CF</th>
-                    <th>Date</th>
-                    <th>Referenti e AdS</th>
-                    <th>Documenti Allegati</th>
-                    <th>Stato Consenso</th>
-                    <th>Azioni</th>
-                </tr>
-            </thead>
-            <tbody id="tabella-ospiti-corpo">
-                <tr><td colspan="7" style="text-align:center; padding:20px; color:#64748b;">Caricamento anagrafiche in corso...</td></tr>
-            </tbody>
-        </table>
+        <div id="box-link-fascicoli" style="margin-top:22px;padding:16px 18px;border:2px dashed #94a3b8;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div><b style="font-size:16px;">📂 Fascicoli anagrafici registrati (in struttura)</b><br><small style="color:#64748b;" id="conteggio-fascicoli">L'elenco degli ospiti registrati è in una pagina a sé.</small></div>
+            <a href="fascicoli_registrati.html" class="btn btn-primary">Apri l'elenco dei fascicoli →</a>
+        </div>
+        <div id="avviso-incompleti" style="display:none;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px;color:#92400e;"></div>
     </div>
 
     <script>
@@ -319,10 +327,6 @@
             messagingSenderId: "646708586773",
             appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
         };
-        // Data odierna nel fuso del browser: toISOString() usa UTC e, vicino a mezzanotte, restituisce il giorno sbagliato
-        function oggiLocale(d = new Date()) {
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
         firebase.initializeApp(firebaseConfig);
         const fbDb = firebase.database();
         const fbStorage = firebase.storage();
@@ -337,13 +341,20 @@
         }
         function formattaData(iso) { if(!iso) return "-"; const p = iso.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; }
 
-        // Accesso riservato al personale: senza il login della struttura si torna a index.html
-        firebase.auth().onAuthStateChanged(u => { if (!u || u.isAnonymous) window.location.replace('index.html'); });
+        AuthCore.proteggi();
         firebase.auth().onAuthStateChanged(user => {
-            if(user && !user.isAnonymous) {
+            if(user) {
                 fbDb.ref('gestionale_db/ospiti').on('value', snap => {
                     dbOspiti = forceArray(snap.val());
                     renderTabellaOspiti();
+                    // Apertura diretta dalla dashboard: anagrafica_ospiti.html?modifica=ID
+                    const daStampare = new URLSearchParams(window.location.search).get('stampa');
+                    if (daStampare && !window._stampaAperta && dbOspiti.some(o => String(o.id) === String(daStampare))) { window._stampaAperta = true; stampaConsensoPDF(daStampare); }
+                    const daAprire = new URLSearchParams(window.location.search).get('modifica');
+                    if (daAprire && !window._modificaAperta && dbOspiti.some(o => String(o.id) === String(daAprire))) {
+                        window._modificaAperta = true; modificaOspite(daAprire);
+                        const t = document.getElementById('titolo_form_ospite'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
                 });
             }
         });
@@ -387,7 +398,7 @@
             } else {
                 w.document.write(`
                     <html>
-                        <head>
+                        <head><meta charset="utf-8">
                             <title>Stampa ${documentoAttivoPerStampa.titolo}</title>
                             <style>
                                 body { margin:0; display:flex; justify-content:center; align-items:center; min-height:100vh; background:#fff; }
@@ -546,7 +557,7 @@
         function leggiFile(id, cartella) {
             return new Promise(async resolve => {
                 const el = document.getElementById(id);
-                const file = el?.files?.[0];
+                const file = el?.files?.[0] || el?._fileCie; /* _fileCie: foto letta dalla carta d'identità */
                 if(!file) return resolve(null);
                 const ref = fbStorage.ref().child(`uploads/${cartella}/${Date.now()}_${file.name}`);
                 await ref.put(file);
@@ -555,8 +566,57 @@
             });
         }
 
+        /* --- CAPIENZA AUTORIZZATA (letta dalla configurazione del gestionale; default 12 + 2) --- */
+        let capienzaConfig = { posti_ordinari: 12, posti_pronta: 2 };
+        fbDb.ref('gestionale_db/configurazione_capienza').on('value', snap => {
+            const c = snap.val();
+            if (c) capienzaConfig = { posti_ordinari: parseInt(c.posti_ordinari) || 12, posti_pronta: parseInt(c.posti_pronta) || 2 };
+        });
+
+        function aggiornaCampiTipoPosto() {
+            const isPronta = document.getElementById('osp_tipo_posto').value === 'PRONTA_ACCOGLIENZA';
+            document.getElementById('box_giorni_pronta').style.display = isPronta ? 'flex' : 'none';
+            if (!isPronta) document.getElementById('osp_giorni_pronta').value = '';
+        }
+
+        function eTipoPronta(o) {
+            return o.pronta_accoglienza === true || o.tipo_posto === 'PRONTA_ACCOGLIENZA';
+        }
+
+        function calcolaEta(dobIso, alla) {
+            const d = new Date(dobIso), a = alla ? new Date(alla) : new Date();
+            let eta = a.getFullYear() - d.getFullYear();
+            const m = a.getMonth() - d.getMonth();
+            if (m < 0 || (m === 0 && a.getDate() < d.getDate())) eta--;
+            return eta;
+        }
+
+        /* --- AUDIT (nessun dato anagrafico nel log: solo campi modificati) --- */
+        function nomeOperatoreCorrente() {
+            try {
+                const raw = sessionStorage.getItem('ponte_doro_desktop_op');
+                return raw ? (JSON.parse(raw).nome || 'Amministrazione') : 'Amministrazione';
+            } catch (e) { return 'Amministrazione'; }
+        }
+        function scriviAudit(tipo, ospiteId, ospiteNome, dettaglio) {
+            const id = Date.now() + Math.floor(Math.random() * 1000);
+            return fbDb.ref(`gestionale_db/audit_logs/${id}`).set({
+                id: id,
+                timestamp: new Date().toISOString(),
+                operatore_id: "AMMINISTRAZIONE",
+                operatore_nome: nomeOperatoreCorrente(),
+                ospite_id: String(ospiteId),
+                ospite_nome: ospiteNome,
+                tipo_operazione: tipo,
+                modulo: "ANAGRAFICA",
+                dettaglio: dettaglio
+            });
+        }
+
         /* --- SALVATAGGIO COMPLETO OSPITE --- */
+        let salvataggioInCorso = false;
         async function salvaOspiteCompleto() {
+            if (salvataggioInCorso) return;
             const editId = document.getElementById('osp_edit_id').value;
             const cognome = document.getElementById('osp_cognome').value.trim();
             const nome = document.getElementById('osp_nome').value.trim();
@@ -566,8 +626,6 @@
             const com_nas = document.getElementById('osp_comune_nas').value.trim();
             const prov_nas = document.getElementById('osp_prov_nas').value.trim().toUpperCase();
             const cod_nas = document.getElementById('osp_cod_nas').value.trim();
-            const stato_nas = document.getElementById('osp_stato_nas').value.trim();
-            const cittadinanza = document.getElementById('osp_cittadinanza').value.trim();
             const ingresso = document.getElementById('osp_ingresso').value;
             const doc_tipo = document.getElementById('osp_doc_tipo').value;
             const doc_num = document.getElementById('osp_doc_num').value.trim();
@@ -575,24 +633,60 @@
             const doc_prov = document.getElementById('osp_doc_prov').value.trim().toUpperCase();
             const doc_cod_comune = document.getElementById('osp_doc_cod_comune').value.trim();
 
-            const natoEstero = stato_nas !== '' && stato_nas !== '100000100';
-            if((stato_nas && !/^\d{9}$/.test(stato_nas)) || (cittadinanza && !/^\d{9}$/.test(cittadinanza))) {
-                return alert("⛔ Codice Stato di nascita / Cittadinanza non valido: servono 9 cifre (tabella Stati del portale Alloggiati Web).");
-            }
-            if(!cognome || !nome || !cf || !dob || (!natoEstero && (!com_nas || !prov_nas || !cod_nas)) || !ingresso || !doc_tipo || !doc_num || !doc_comune || !doc_prov || !doc_cod_comune) {
-                return alert("⛔ ATTENZIONE: Compila tutti i campi evidenziati con bordo rosa obbligatori per il portale Alloggiati Web!");
+            // Salvataggio consentito anche con anagrafica incompleta: servono solo cognome e nome.
+            if (!cognome || !nome) return alert("⛔ Per salvare indica almeno Cognome e Nome dell'ospite.");
+            const mancanti = campiAlloggiatiMancanti();
+            if (mancanti.length) {
+                if (!confirm("⚠️ ANAGRAFICA INCOMPLETA\n\nDati mancanti o non validi per Alloggiati Web:\n• " + mancanti.join("\n• ") +
+                    "\n\nPuoi salvare comunque e completare la scheda in un secondo momento.\nFinché non è completa comparirà un avviso in dashboard e l'ospite non potrà essere incluso nel file Alloggiati Web.\n\nSalvare comunque?")) return;
             }
 
-            const foto = await leggiFile('osp_file_foto', 'foto');
-            const doc = await leggiFile('osp_file_doc', 'documenti');
-            const ts = await leggiFile('osp_file_ts', 'documenti');
-            const cert = await leggiFile('osp_file_cert', 'certificati');
-            const contr = await leggiFile('osp_file_contratto', 'contratti');
+            /* --- CONTROLLI DI AMMISSIONE (prima di caricare qualsiasi file) --- */
+            const tipoPosto = document.getElementById('osp_tipo_posto').value;
+            const giorniPronta = parseInt(document.getElementById('osp_giorni_pronta').value) || null;
+            const certAutosuff = document.getElementById('osp_cert_autosuff').value;
 
-            const nominativoCompleto = `${cognome.toUpperCase()} ${nome.toUpperCase()}`;
+            if (tipoPosto === 'PRONTA_ACCOGLIENZA' && !giorniPronta) {
+                return alert("⛔ Per un posto di pronta accoglienza indica la durata massima di permanenza (giorni) prevista dal Regolamento interno.");
+            }
 
             let recordOspite = editId ? dbOspiti.find(o => String(o.id) === String(editId)) : {};
             if(!recordOspite) recordOspite = {};
+
+            const altriAttivi = dbOspiti.filter(o => o.fine_servizio !== true && String(o.id) !== String(editId));
+            const ordAttivi = altriAttivi.filter(o => !eTipoPronta(o)).length;
+            const proAttivi = altriAttivi.filter(o => eTipoPronta(o)).length;
+            const maxOrd = capienzaConfig.posti_ordinari, maxPro = capienzaConfig.posti_pronta;
+
+            if (recordOspite.fine_servizio !== true) {
+                if (tipoPosto === 'ORDINARIO' && ordAttivi + 1 > maxOrd) {
+                    return alert(`⛔ Capienza superata: i posti ordinari autorizzati sono ${maxOrd} e sono già tutti occupati (${ordAttivi}).`);
+                }
+                if (tipoPosto === 'PRONTA_ACCOGLIENZA' && proAttivi + 1 > maxPro) {
+                    return alert(`⛔ Capienza superata: i posti di pronta accoglienza autorizzati sono ${maxPro} e sono già tutti occupati (${proAttivi}).`);
+                }
+            }
+
+            // Limite di ospiti con meno di 65 anni (max 2 da R.R. Umbria 16/2012)
+            const under65Altri = altriAttivi.filter(o => o.dob && calcolaEta(o.dob) < 65).length;
+            if (calcolaEta(dob, ingresso) < 65 && under65Altri + 1 > 2) {
+                if (!confirm(`⚠️ Questo ospite ha meno di 65 anni e in struttura ci sono già ${under65Altri} ospiti under 65.\nIl regolamento regionale ne ammette al massimo 2.\n\nProseguire comunque?`)) return;
+            }
+
+            if (!editId && !certAutosuff) {
+                if (!confirm("⚠️ Manca la data del certificato del Medico di Medicina Generale che attesta l'autosufficienza all'ingresso.\n\nSalvare comunque la scheda? (potrai completarla dopo)")) return;
+            }
+
+            salvataggioInCorso = true;
+            const btnSalva = document.getElementById('btn_salva_ospite');
+            const testoBtn = btnSalva.innerText;
+            btnSalva.disabled = true; btnSalva.innerText = "⏳ Salvataggio...";
+            try {
+            const foto = await leggiFile('osp_file_foto', 'foto');
+            let _opDoc = null; try { const _o = JSON.parse(sessionStorage.getItem('ponte_doro_desktop_op') || localStorage.getItem('ponte_doro_logged_op') || 'null'); if (_o) _opDoc = `${_o.nome} ${_o.cognome || ''}`.trim(); } catch (e) {}
+            const _DOC = await DocOspite.salva(fbStorage, _opDoc);
+
+            const nominativoCompleto = `${cognome.toUpperCase()} ${nome.toUpperCase()}`;
 
             const nuovoId = editId ? parseInt(editId) : Date.now();
 
@@ -601,6 +695,11 @@
                 consenso_cure_l219: document.getElementById('chk_consenso_cure').checked,
                 foto_archivio: document.getElementById('chk_privacy_foto').checked,
                 comunicazione_referenti: document.getElementById('chk_privacy_comunicazioni').checked,
+                portale_familiari: document.getElementById('chk_privacy_portale').checked,
+                foto_promozionali: document.getElementById('chk_privacy_promo').checked,
+                informativa_consegnata_il: document.getElementById('inp_informativa_data').value || null,
+                informativa_consegnata_a: document.getElementById('inp_informativa_a').value.trim() || null,
+                consensi_aggiornati_il: new Date().toISOString(),
                 sottoscrizione: firmaTemporanea || recordOspite.privacy?.sottoscrizione || null
             };
 
@@ -613,13 +712,13 @@
                 cf: cf,
                 dob: dob,
                 ingresso: ingresso,
+                cittadinanza: document.getElementById('osp_cittadinanza').value.trim() || null,
+                cittadinanza_alloggiati: document.getElementById('osp_cod_cittadinanza').value.trim() || null,
                 luogo_nascita: {
                     comune: com_nas,
                     prov: prov_nas,
-                    codice_alloggiati: cod_nas,
-                    stato_codice: stato_nas
+                    codice_alloggiati: cod_nas
                 },
-                cittadinanza_codice: cittadinanza,
                 residenza: {
                     indirizzo: document.getElementById('osp_indirizzo').value.trim(),
                     comune: document.getElementById('osp_comune_res').value.trim(),
@@ -652,42 +751,120 @@
                     email: document.getElementById('osp_mmg_email').value.trim()
                 },
                 privacy: privacyObj,
-                allegati: {
-                    doc_identita: doc || recordOspite.allegati?.doc_identita || null,
-                    tessera_sanitaria: ts || recordOspite.allegati?.tessera_sanitaria || null,
-                    certificato: cert || recordOspite.allegati?.certificato || null,
-                    contratto: contr || recordOspite.allegati?.contratto || null
-                },
+                allegati: _DOC.allegati,
+                documenti: _DOC.documenti,
                 foto: foto || recordOspite.foto || null,
-                fine_servizio: recordOspite.fine_servizio || null,
-                data_dimissione: recordOspite.data_dimissione || null,
-                motivo_dimissione: recordOspite.motivo_dimissione || null
+                tipo_posto: tipoPosto,
+                pronta_accoglienza: tipoPosto === 'PRONTA_ACCOGLIENZA',
+                giorni_massimi_pronta: tipoPosto === 'PRONTA_ACCOGLIENZA' ? giorniPronta : null,
+                certificato_autosufficienza_mmg: certAutosuff || null,
+                anagrafica_incompleta: mancanti.length > 0,
+                campi_mancanti: mancanti.length ? mancanti : null
             };
 
-            fbDb.ref(`gestionale_db/ospiti/${nuovoId}`).set(payload).then(() => {
-                alert("✅ Fascicolo salvato con successo!");
-                annullaModificaOspite();
-            }).catch(e => alert("Errore Cloud: " + e.message));
+            if (!editId) {
+                // Solo per le nuove schede: stato iniziale del fascicolo
+                payload.fine_servizio = null;
+                payload.data_dimissione = null;
+                payload.motivo_dimissione = null;
+            }
+
+            // update() invece di set(): i campi gestiti in altri moduli (dieta, allergie,
+            // dimissioni, ecc.) non vengono più cancellati ad ogni modifica della scheda.
+            await fbDb.ref(`gestionale_db/ospiti/${nuovoId}`).update(payload);
+
+            let dettaglioAudit;
+            if (!editId) {
+                dettaglioAudit = `Nuova scheda ospite creata (${tipoPosto === 'PRONTA_ACCOGLIENZA' ? 'pronta accoglienza' : 'posto ordinario'})`;
+            } else {
+                const campi = Object.keys(payload).filter(k => k !== 'id' && JSON.stringify(payload[k] ?? null) !== JSON.stringify(recordOspite[k] ?? null));
+                dettaglioAudit = campi.length ? `Scheda modificata. Sezioni variate: ${campi.join(', ')}` : 'Scheda riaperta e salvata senza variazioni';
+            }
+            await scriviAudit(editId ? 'MODIFICA' : 'CREAZIONE', nuovoId, nominativoCompleto, dettaglioAudit);
+
+            alert("✅ Fascicolo salvato con successo!");
+            annullaModificaOspite();
+            } catch (e) {
+                alert("Errore Cloud: " + e.message);
+            } finally {
+                salvataggioInCorso = false;
+                btnSalva.disabled = false;
+                if (btnSalva.innerText === "⏳ Salvataggio...") btnSalva.innerText = testoBtn;
+            }
+        }
+
+
+        // Comuni e stati: scrivendo le prime lettere compare l'elenco; scegliendo si compilano provincia e codice a 9 cifre
+        document.addEventListener('DOMContentLoaded', () => {
+            LuoghiAlloggiati.collega({ comune: 'osp_comune_nas', prov: 'osp_prov_nas', codice: 'osp_cod_nas' });
+            LuoghiAlloggiati.collega({ comune: 'osp_comune_res', prov: 'osp_prov_res', codice: 'osp_cod_res', soloItalia: true });
+            LuoghiAlloggiati.collega({ comune: 'osp_doc_comune', prov: 'osp_doc_prov', codice: 'osp_doc_cod_comune' });
+            LuoghiAlloggiati.collega({ comune: 'osp_cittadinanza', codice: 'osp_cod_cittadinanza', soloEstero: true });
+            document.getElementById('osp_cittadinanza').addEventListener('input', () => { document.getElementById('osp_cod_cittadinanza').value = ''; });
+            if (!document.getElementById('osp_cittadinanza').value) { document.getElementById('osp_cittadinanza').value = 'Italia'; document.getElementById('osp_cod_cittadinanza').value = '100000100'; }
+        });
+
+        // Completa provincia e codice dai nomi già presenti nel modulo (es. dopo la lettura di un file)
+        function completaLuoghi() {
+            [['osp_comune_nas','osp_prov_nas','osp_cod_nas',false],['osp_comune_res','osp_prov_res','osp_cod_res',true],['osp_doc_comune','osp_doc_prov','osp_doc_cod_comune',false]].forEach(([c,p,k,it]) => {
+                const ec = document.getElementById(c), ep = document.getElementById(p), ek = document.getElementById(k);
+                if (!ec || !ec.value || ek.value) return;
+                const x = LuoghiAlloggiati.esatto(ec.value); if (!x || (it && x.estero)) return;
+                ek.value = x.code; if (!ep.value) ep.value = x.estero ? 'EE' : x.prov; [ep, ek].forEach(i => i.style.outline = '2px solid #16a34a');
+            });
+        }
+
+        // Campi richiesti per la trasmissione ad Alloggiati Web: elenco di ciò che manca o non è valido
+        function campiAlloggiatiMancanti() {
+            const v = id => (document.getElementById(id).value || '').trim();
+            const m = [];
+            const chk = (id, etic) => { if (!v(id)) m.push(etic); };
+            chk('osp_cf', 'Codice Fiscale'); chk('osp_dob', 'Data di nascita'); chk('osp_comune_nas', 'Comune di nascita'); chk('osp_prov_nas', 'Provincia di nascita');
+            chk('osp_cod_nas', 'Codice comune/stato di nascita'); chk('osp_cod_cittadinanza', 'Cittadinanza (sceglila dall\'elenco)'); chk('osp_ingresso', 'Data ingresso'); chk('osp_doc_num', 'Numero documento');
+            chk('osp_doc_comune', 'Comune rilascio documento'); chk('osp_doc_prov', 'Provincia rilascio documento'); chk('osp_doc_cod_comune', 'Codice comune rilascio documento');
+            if (v('osp_cf') && v('osp_cf').length !== 16) m.push('Codice Fiscale non di 16 caratteri');
+            if (v('osp_cod_nas') && !/^\d{9}$/.test(v('osp_cod_nas'))) m.push('Codice di nascita non di 9 cifre');
+            if (v('osp_doc_cod_comune') && !/^\d{9}$/.test(v('osp_doc_cod_comune'))) m.push('Codice rilascio documento non di 9 cifre');
+            if (v('osp_cod_res') && !/^\d{9}$/.test(v('osp_cod_res'))) m.push('Codice residenza non di 9 cifre');
+            return m;
+        }
+
+        // Dal Codice Fiscale si ricavano sesso e data di nascita (solo se i campi sono vuoti)
+        function compilaDaCodiceFiscale() {
+            const cf = (document.getElementById('osp_cf').value || '').trim().toUpperCase();
+            document.getElementById('osp_cf').value = cf;
+            if (!/^[A-Z]{6}\d{2}[ABCDEHLMPRST]\d{2}[A-Z]\d{3}[A-Z]$/.test(cf)) return;
+            const mesi = 'ABCDEHLMPRST';
+            let g = parseInt(cf.substr(9, 2), 10); const donna = g > 40; if (donna) g -= 40;
+            const mese = mesi.indexOf(cf[8]) + 1; const yy = parseInt(cf.substr(6, 2), 10);
+            const anno = 1900 + yy;
+            const iso = anno + '-' + String(mese).padStart(2, '0') + '-' + String(g).padStart(2, '0');
+            const imp = (id, val) => { const el = document.getElementById(id); if (el && !el.value) { el.value = val; el.style.outline = '2px solid #16a34a'; } };
+            imp('osp_dob', iso);
+            const sx = document.getElementById('osp_sesso'); if (sx && !sx.dataset.toccato) { sx.value = donna ? '2' : '1'; sx.style.outline = '2px solid #16a34a'; }
         }
 
         function annullaModificaOspite() {
+            if (window.CieImport && CieImport.pulisciFoto) CieImport.pulisciFoto();
             document.getElementById('osp_edit_id').value = '';
+            ['chk_privacy_portale','chk_privacy_promo'].forEach(i => { const e = document.getElementById(i); if (e) e.checked = false; });
             document.querySelectorAll('.form-box input:not([type="checkbox"])').forEach(i => i.value = '');
+            document.getElementById('osp_cittadinanza').value = 'Italia'; document.getElementById('osp_cod_cittadinanza').value = '100000100';
+            document.getElementById('osp_tipo_posto').value = 'ORDINARIO';
+            aggiornaCampiTipoPosto();
             document.getElementById('titolo_form_ospite').innerText = "Nuova Iscrizione Scheda Ospite";
             document.getElementById('btn_salva_ospite').innerText = "💾 Salva Scheda e Consensi";
             document.getElementById('btn_annulla_modifica').style.display = "none";
             document.getElementById('btn_dimetti_ospite').style.display = "none"; // Nascondi pulsante dimissione
             
-            document.getElementById('thumb_box_doc').innerHTML = '';
-            document.getElementById('thumb_box_ts').innerHTML = '';
-            document.getElementById('thumb_box_cert').innerHTML = '';
-            document.getElementById('thumb_box_contratto').innerHTML = '';
+            DocOspite.reset();
 
             firmaTemporanea = null;
             aggiornaVistaStatoFirma(null);
         }
 
         function modificaOspite(id) {
+            if (window.CieImport && CieImport.pulisciFoto) CieImport.pulisciFoto();
             const o = dbOspiti.find(x => String(x.id) === String(id));
             if(!o) return;
 
@@ -700,13 +877,17 @@
             document.getElementById('osp_comune_nas').value = o.luogo_nascita?.comune || '';
             document.getElementById('osp_prov_nas').value = o.luogo_nascita?.prov || '';
             document.getElementById('osp_cod_nas').value = o.luogo_nascita?.codice_alloggiati || '';
-            document.getElementById('osp_stato_nas').value = o.luogo_nascita?.stato_codice || '';
-            document.getElementById('osp_cittadinanza').value = o.cittadinanza_codice || '';
+            document.getElementById('osp_cittadinanza').value = o.cittadinanza || (o.cittadinanza_alloggiati ? ((LuoghiAlloggiati.perCodice(o.cittadinanza_alloggiati) || {}).name || '') : '');
+            document.getElementById('osp_cod_cittadinanza').value = o.cittadinanza_alloggiati || '';
             document.getElementById('osp_indirizzo').value = o.residenza?.indirizzo || '';
             document.getElementById('osp_comune_res').value = o.residenza?.comune || '';
             document.getElementById('osp_prov_res').value = o.residenza?.prov || '';
             document.getElementById('osp_cod_res').value = o.residenza?.codice_alloggiati || '';
             document.getElementById('osp_ingresso').value = o.ingresso || '';
+            document.getElementById('osp_tipo_posto').value = eTipoPronta(o) ? 'PRONTA_ACCOGLIENZA' : 'ORDINARIO';
+            aggiornaCampiTipoPosto();
+            document.getElementById('osp_giorni_pronta').value = o.giorni_massimi_pronta || '';
+            document.getElementById('osp_cert_autosuff').value = o.certificato_autosufficienza_mmg || '';
 
             document.getElementById('osp_doc_tipo').value = o.documento?.tipo || "Carta d'Identità";
             document.getElementById('osp_doc_num').value = o.documento?.numero || '';
@@ -730,16 +911,17 @@
             document.getElementById('osp_mmg_email').value = o.mmg?.email || '';
 
             // RENDER MINIATURE DOCUMENTI ALLEGATI
-            document.getElementById('thumb_box_doc').innerHTML = generaHtmlMiniatura(o.allegati?.doc_identita, "Doc. Identità");
-            document.getElementById('thumb_box_ts').innerHTML = generaHtmlMiniatura(o.allegati?.tessera_sanitaria, "Tessera Sanitaria");
-            document.getElementById('thumb_box_cert').innerHTML = generaHtmlMiniatura(o.allegati?.certificato, "Certificato");
-            document.getElementById('thumb_box_contratto').innerHTML = generaHtmlMiniatura(o.allegati?.contratto, "Contratto");
+            DocOspite.carica(o);
 
             if(o.privacy) {
                 document.getElementById('chk_privacy_dati').checked = o.privacy.dati_sanitari !== false;
                 document.getElementById('chk_consenso_cure').checked = o.privacy.consenso_cure_l219 !== false;
                 document.getElementById('chk_privacy_foto').checked = o.privacy.foto_archivio === true;
                 document.getElementById('chk_privacy_comunicazioni').checked = o.privacy.comunicazione_referenti !== false;
+                document.getElementById('chk_privacy_portale').checked = o.privacy.portale_familiari === true;
+                document.getElementById('chk_privacy_promo').checked = o.privacy.foto_promozionali === true;
+                document.getElementById('inp_informativa_data').value = o.privacy.informativa_consegnata_il || '';
+                document.getElementById('inp_informativa_a').value = o.privacy.informativa_consegnata_a || '';
                 firmaTemporanea = o.privacy.sottoscrizione || null;
                 aggiornaVistaStatoFirma(firmaTemporanea);
             }
@@ -753,47 +935,12 @@
         }
 
         function renderTabellaOspiti() {
-            const tbody = document.getElementById('tabella-ospiti-corpo');
-            tbody.innerHTML = '';
-            
-            // FILTRA SOLO GLI OSPITI ATTIVI (NON DIMESSI)
+            /* L'elenco completo è in fascicoli_registrati.html: qui restano il conteggio e l'avviso delle schede incomplete */
             const ospitiAttivi = dbOspiti.filter(o => o.fine_servizio !== true);
-            
-            if(ospitiAttivi.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:20px; color:#64748b;">Nessun ospite registrato.</td></tr>';
-                return;
-            }
-
-            ospitiAttivi.forEach(o => {
-                const fotoHtml = o.foto?.dati ? `<img src="${o.foto.dati}" class="ospite-foto-mini">` : '<div class="ospite-foto-mini" style="background:#eee;display:flex;align-items:center;justify-content:center;">👤</div>';
-                const statoFirma = o.privacy?.sottoscrizione?.firma_url 
-                    ? `<span style="color:#16a34a; font-weight:bold;">✅ Firmato</span><br><small>${o.privacy.sottoscrizione.firmatario_nome}</small>`
-                    : `<span style="color:#f59e0b; font-weight:bold;">⚠️ Da firmare</span>`;
-
-                const refFam = o.familiare?.nome ? `Fam: ${o.familiare.nome} (${o.familiare.parentela || '-'})` : '';
-                const refAds = o.ads?.nome ? `<br><b>AdS:</b> ${o.ads.nome}` : '';
-
-                // MINIATURE NELLA TABELLA
-                const allegatiList = [];
-                if(o.allegati?.doc_identita?.dati) allegatiList.push(generaHtmlMiniatura(o.allegati.doc_identita, "Doc. Identità"));
-                if(o.allegati?.tessera_sanitaria?.dati) allegatiList.push(generaHtmlMiniatura(o.allegati.tessera_sanitaria, "Tessera"));
-                if(o.allegati?.certificato?.dati) allegatiList.push(generaHtmlMiniatura(o.allegati.certificato, "Certificato"));
-                if(o.allegati?.contratto?.dati) allegatiList.push(generaHtmlMiniatura(o.allegati.contratto, "Contratto"));
-                const allegatiHtml = allegatiList.length > 0 ? allegatiList.join('') : '<small style="color:#aaa;">Nessun allegato</small>';
-
-                tbody.innerHTML += `<tr>
-                    <td style="text-align:center;">${fotoHtml}</td>
-                    <td><strong>${o.nome}</strong><br><small style="color:#64748b;">CF: ${o.cf}</small></td>
-                    <td>In: ${formattaData(o.ingresso)}<br><small>Nato: ${formattaData(o.dob)}</small></td>
-                    <td><small>${refFam}${refAds}</small></td>
-                    <td>${allegatiHtml}</td>
-                    <td>${statoFirma}</td>
-                    <td style="white-space:nowrap;">
-                        <button class="btn btn-warning btn-sm" onclick="stampaConsensoPDF(${o.id})">📄 Stampa Consenso</button>
-                        <button class="btn btn-primary btn-sm" onclick="modificaOspite(${o.id})">✏️ Modifica</button>
-                    </td>
-                </tr>`;
-            });
+            const c = document.getElementById('conteggio-fascicoli'); if (c) c.textContent = ospitiAttivi.length + ' ospiti in struttura: da lì apri ogni scheda.';
+            const inc = ospitiAttivi.filter(o => o.anagrafica_incompleta || (o.campi_mancanti && o.campi_mancanti.length));
+            const bx = document.getElementById('avviso-incompleti');
+            if (bx) { bx.style.display = inc.length ? 'block' : 'none'; bx.innerHTML = inc.length ? '⚠️ <b>' + inc.length + ' scheda/e con anagrafica incompleta</b> (necessaria per Alloggiati Web): ' + inc.map(o => `<a href="#" onclick="modificaOspite(${o.id});return false;">${o.nome}</a>`).join(', ') : ''; }
         }
 
         /* --- STAMPA PDF CONSENSO PER IL FIRMATARIO --- */
@@ -802,6 +949,7 @@
             if(!o) return alert("Ospite non trovato!");
 
             const sott = o.privacy?.sottoscrizione;
+            const vv = (v, alt) => { const t = (v === undefined || v === null || String(v).trim() === '' || String(v) === 'undefined') ? (alt || '—') : String(v); return t.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); };
             const dataSott = sott ? new Date(sott.data_ora_sottoscrizione).toLocaleDateString('it-IT') : new Date().toLocaleDateString('it-IT');
             const oraSott = sott ? new Date(sott.data_ora_sottoscrizione).toLocaleTimeString('it-IT') : new Date().toLocaleTimeString('it-IT');
 
@@ -827,9 +975,9 @@
                 </p>
 
                 <p><strong>SOGGETTO SOTTOSCRITTORE / DICHIARANTE:</strong><br>
-                Nominativo: <strong>${sott ? sott.firmatario_nome : o.nome}</strong> | C.F.: <strong>${sott ? sott.firmatario_cf : o.cf}</strong><br>
-                Qualifica Giuridica: <strong>${sott ? sott.firmatario_qualifica : 'Ospite in proprio'}</strong> 
-                ${sott && sott.firmatario_decreto !== '-' ? `(Estremi Nomina: <strong>${sott.firmatario_decreto}</strong>)` : ''}
+                Nominativo: <strong>${vv(sott ? sott.firmatario_nome : o.nome)}</strong>${(sott ? sott.firmatario_cf : o.cf) ? ` | C.F.: <strong>${vv(sott ? sott.firmatario_cf : o.cf)}</strong>` : ''}<br>
+                Qualifica Giuridica: <strong>${vv(sott ? (sott.firmatario_qualifica || sott.firmatario_ruolo) : 'Ospite in proprio', 'Non indicata')}</strong>
+                ${sott && sott.firmatario_decreto && sott.firmatario_decreto !== '-' ? `(Estremi Nomina: <strong>${vv(sott.firmatario_decreto)}</strong>)` : ''}
                 </p>
 
                 <div style="font-size:9.5pt; text-align:justify; margin:15px 0; border:1px solid #ccc; padding:10px; background:#fafafa;">
@@ -842,8 +990,8 @@
                 <h4 style="font-size:11pt; margin-bottom:8px;">ESITO DEI CONSENSI MANIFESTATI:</h4>
                 <table style="width:100%; border-collapse:collapse; font-size:10pt; margin-bottom:20px;">
                     <tr>
-                        <td style="border:1px solid #000; padding:6px; width:80%;">1. Trattamento dati sanitari, anamnestici e cartella clinica (Art. 9 GDPR)</td>
-                        <td style="border:1px solid #000; padding:6px; text-align:center; font-weight:bold;">${o.privacy?.dati_sanitari !== false ? 'ACCONSENTE' : 'NEGA'}</td>
+                        <td style="border:1px solid #000; padding:6px; width:80%;">1. Presa visione dell'informativa (artt. 13-14 GDPR) – il trattamento sanitario si fonda sull'art. 9.2.h e non sul consenso</td>
+                        <td style="border:1px solid #000; padding:6px; text-align:center; font-weight:bold;">${o.privacy?.dati_sanitari !== false ? 'PRESA VISIONE' : 'NON CONFERMATA'}</td>
                     </tr>
                     <tr>
                         <td style="border:1px solid #000; padding:6px;">2. Erogazione cure quotidiane, igiene e prestazioni infermieristiche (L. 219/2017)</td>
@@ -857,21 +1005,35 @@
                         <td style="border:1px solid #000; padding:6px;">4. Fotografia ad uso interno cartella e riconoscimento</td>
                         <td style="border:1px solid #000; padding:6px; text-align:center; font-weight:bold;">${o.privacy?.foto_archivio === true ? 'ACCONSENTE' : 'NEGA'}</td>
                     </tr>
+                    <tr>
+                        <td style="border:1px solid #000; padding:6px;">5. Accesso dei familiari autorizzati al portale (facoltativo)</td>
+                        <td style="border:1px solid #000; padding:6px; text-align:center; font-weight:bold;">${o.privacy?.portale_familiari === true ? 'ACCONSENTE' : 'NEGA'}</td>
+                    </tr>
+                    <tr>
+                        <td style="border:1px solid #000; padding:6px;">6. Foto e video promozionali (sito, social) (facoltativo)</td>
+                        <td style="border:1px solid #000; padding:6px; text-align:center; font-weight:bold;">${o.privacy?.foto_promozionali === true ? 'ACCONSENTE' : 'NEGA'}</td>
+                    </tr>
+                    <tr>
+                        <td style="border:1px solid #000; padding:6px;">Informativa privacy consegnata il</td>
+                        <td style="border:1px solid #000; padding:6px; text-align:center; font-weight:bold;">${o.privacy?.informativa_consegnata_il ? o.privacy.informativa_consegnata_il.split('-').reverse().join('/') : '—'}</td>
+                    </tr>
                 </table>
 
                 <p style="font-size:10pt;">
                     Si rilascia copia del presente documento al firmatario attestante i consensi prestati. I consensi sono revocabili in qualsiasi momento mediante comunicazione scritta alla Direzione della struttura.
                 </p>
 
-                <div style="margin-top:40px; display:flex; justify-content:space-between; align-items:flex-end;">
+                <p style="margin:26px 0 0; font-size:10pt;">Terni, rilasciato il <strong>${dataSott}</strong> alle ore <strong>${oraSott}</strong></p>
+                <div style="margin-top:18px; display:flex; justify-content:space-between; align-items:flex-end; page-break-inside:avoid;">
                     <div style="text-align:center; width:45%;">
-                        <p style="margin:0; font-size:10pt;">Data e Ora di Rilascio:<br><strong>${dataSott} ore ${oraSott}</strong></p>
-                        <div style="margin-top:35px; border-top:1px solid #000;">Firma Operatore Incaricato della Struttura</div>
+                        <div style="height:80px;"></div>
+                        <div style="border-top:1px solid #000; padding-top:4px;">Firma dell'operatore incaricato della struttura</div>
+                        <small style="font-size:8.5pt;">&nbsp;</small>
                     </div>
                     <div style="text-align:center; width:45%;">
-                        ${firmaImgHtml}
-                        <div style="border-top:1px solid #000;">Firma del Dichiarante / Firmatario</div>
-                        <small style="font-size:8.5pt;">(${sott ? sott.firmatario_nome : o.nome} - ${sott ? sott.firmatario_qualifica : 'Ospite'})</small>
+                        <div style="height:80px; display:flex; align-items:flex-end; justify-content:center;">${sott?.firma_url ? `<img src="${sott.firma_url}" style="max-height:75px; max-width:260px;" alt="Firma">` : ''}</div>
+                        <div style="border-top:1px solid #000; padding-top:4px;">Firma del dichiarante / firmatario</div>
+                        <small style="font-size:8.5pt;">(${vv(sott ? sott.firmatario_nome : o.nome)}${(sott ? (sott.firmatario_qualifica || sott.firmatario_ruolo) : 'Ospite') ? ' – ' + vv(sott ? (sott.firmatario_qualifica || sott.firmatario_ruolo) : 'Ospite') : ''})</small>
                     </div>
                 </div>
             `;
@@ -898,7 +1060,7 @@
                 return;
             }
 
-            const oggi = oggiLocale();
+            const oggi = new Date().toISOString().split('T')[0];
             const dataDimissione = prompt("Inserisci la DATA di dimissione o decesso (YYYY-MM-DD):", oggi);
             if (!dataDimissione) return alert("Operazione annullata.");
 
@@ -935,5 +1097,6 @@
             });
         }
     </script>
+<script src="colore_ospiti.js"></script>
 </body>
 </html>

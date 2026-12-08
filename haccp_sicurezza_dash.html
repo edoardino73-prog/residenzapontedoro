@@ -2,6 +2,15 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- ANTI CACHE POTENZIATO -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -52,6 +61,7 @@
     </style>
 </head>
 <body>
+    <div id="haccpAttesa" style="display:flex; position:fixed; inset:0; z-index:9999; background:rgba(241,245,249,.96); align-items:center; justify-content:center; font:600 16px system-ui,sans-serif; color:#334155;">⏳ Caricamento dei registri HACCP…</div>
 
     <div class="navbar">
         <div style="display:flex; align-items:center;">
@@ -238,6 +248,7 @@
                 <div class="input-group" style="flex:3; margin:0;"><label>Azione Correttiva / Ripristino (Obbligatoria per anomalie)</label><input type="text" id="pestAction" placeholder="Es. Sostituita esca topicida / Richiesto intervento ditta specializzata..."></div>
                 <button class="btn-print" style="background-color: var(--warning); margin-bottom: 5px;" id="btnAddPest">Salva Controllo</button>
             </div>
+            <div id="fotoPestD" style="margin-top:12px;"></div>
         </div>
         <div class="table-wrapper">
             <table id="pdf-table-pest">
@@ -266,8 +277,10 @@
                 <div class="input-group" style="flex:2; margin:0;"><label>Ente Formatore / Manutentore</label><input type="text" id="sicEnte" placeholder="Es. Nome Ditta / Medico"></div>
                 <div class="input-group" style="flex:1; margin:0;"><label>Categoria</label><select id="sicDocCat"><option value="Documentale Base">Documentale Base</option><option value="Formazione Personale">Formazione Personale</option><option value="Impianti e Struttura">Impianti e Struttura</option><option value="Sanitario">Rischio Sanitario</option></select></div>
                 <div class="input-group" style="flex:1; margin:0;"><label>Data Scadenza</label><input type="date" id="sicDocDate"></div>
+                <div class="input-group" style="flex:1; margin:0;"><label>Data del controllo</label><input type="date" id="sicDataControllo"></div>
                 <button class="btn-print" style="background-color: var(--purple);" id="btnAddSicurezza">Registra</button>
             </div>
+            <div id="fotoSicurezzaD" style="margin-top:12px;"></div>
         </div>
         <div class="table-wrapper">
             <table id="pdf-table-sicurezza">
@@ -413,7 +426,7 @@
                     doc.setPage(i);
                     doc.setFontSize(8);
                     doc.setTextColor(150);
-                    doc.text('Documento informatico validato digitalmente ai sensi del D.Lgs 193/07 e successivi.', 14, doc.internal.pageSize.height - 10);
+                    doc.text('Documento generato dal gestionale interno - non costituisce firma digitale. Fa fede la copia firmata dal responsabile.', 14, doc.internal.pageSize.height - 10);
                     doc.text('Pagina ' + i + ' di ' + pageCount, 280, doc.internal.pageSize.height - 10, { align: 'right' });
                 }
 
@@ -427,10 +440,19 @@
     </script>
 
     <!-- SCRIPT FIREBASE COMPLETO E PROTETTO -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+    <script src="firebase_compat.js"></script>
+    <script src="foto_documenti.js"></script>
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
-        import { getFirestore, collection, query, orderBy, onSnapshot, addDoc, deleteDoc, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
-        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+        /* Temperatura minima al cuore in cottura: allineare al piano HACCP aziendale (tipicamente 75 °C) */
+        const SOGLIA_COTTURA_C = 75;
+
+        /* Stessa libreria e stessa sessione del gestionale (Firebase 8.10.1, vedi firebase_compat.js): nessun secondo accesso */
+        const { initializeApp, getFirestore, collection, query, orderBy, onSnapshot, addDoc, deleteDoc, doc, setDoc, getAuth, onAuthStateChanged, getStorage, uploadBytes, getDownloadURL } = window.FBX;
+        const sRef = window.FBX.ref;
 
         // CONFIGURAZIONE FIREBASE ORIGINALE COMPLETA
         const firebaseConfig = {
@@ -438,7 +460,7 @@
             authDomain: "residenza-ponte-d-oro.firebaseapp.com",
             databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
             projectId: "residenza-ponte-d-oro",
-            storageBucket: "residenza-ponte-d-oro.appspot.com",
+            storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
             messagingSenderId: "426557690382",
             appId: "1:426557690382:web:pontedoroapp"
         };
@@ -446,18 +468,54 @@
         const app = initializeApp(firebaseConfig); 
         const db = getFirestore(app);
         const auth = getAuth(app);
-        
-        // Accesso riservato al personale: senza il login della struttura si torna a index.html
-        onAuthStateChanged(auth, u => { if (!u || u.isAnonymous) window.location.replace('index.html'); });
-
-        // Data odierna nel fuso del browser (toISOString usa UTC)
-        function oggiLocale(d = new Date()) {
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const storage = getStorage(app);
+        /* Foto dei documenti dei controlli (stesso schema del tablet: uploads/sicurezza, uploads/pest_control) */
+        async function caricaFotoDoc(idBox, cartella) {
+            if (!window.FotoDoc || !FotoDoc.quante(idBox)) return [];
+            return FotoDoc.carica(idBox, async (blob, nome) => { const r = sRef(storage, `uploads/${cartella}/${nome}`); await uploadBytes(r, blob, { contentType: blob.type || 'image/jpeg' }); return getDownloadURL(r); });
         }
+        const fData = s => { const p = String(s || '').split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : (s || ''); };
+        
+        /* Accesso: la pagina usa la sessione già aperta nel gestionale, senza chiedere un secondo accesso.
+           - Aperta dentro il gestionale (visore): se la sessione manca non carica mai la pagina di accesso nella cornice,
+             ma torna al cruscotto (è il gestionale a chiedere l'accesso, una volta sola). Il blocco per inattività lo fa il gestionale.
+           - Aperta da sola in una scheda: senza sessione, o dopo 5 minuti di inattività, va alla pagina di accesso.
+           I registri si leggono solo dopo che la sessione è confermata (niente letture rifiutate all'apertura). */
+        const KEY_ATT = 'ponte_doro_ultima_attivita', LIMITE_MS = 5 * 60 * 1000;
+        const NEL_GESTIONALE = (() => { try { return window.self !== window.top && typeof window.parent.goHome === 'function'; } catch (e) { return false; } })();
+        let ultimoSegno = 0;
+        const segnaAttivita = () => { const n = Date.now(); if (n - ultimoSegno > 5000) { ultimoSegno = n; try { localStorage.setItem(KEY_ATT, String(n)); } catch (e) {} } };
+        const inattivo = () => { try { const t = Number(localStorage.getItem(KEY_ATT)); return !!t && (Date.now() - t) > LIMITE_MS; } catch (e) { return false; } };
+        ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart'].forEach(ev => document.addEventListener(ev, segnaAttivita, true));
+        function tornaAllAccesso() {
+            if (NEL_GESTIONALE) { try { window.parent.goHome(); return; } catch (e) {} }
+            if (window.self !== window.top) { try { window.top.location.replace('index.html'); return; } catch (e) {} }
+            location.replace('index.html');
+        }
+        if (!NEL_GESTIONALE) {
+            if (inattivo()) tornaAllAccesso();
+            setInterval(() => { if (inattivo()) tornaAllAccesso(); }, 15000);
+        }
+        const attesaEl = document.getElementById('haccpAttesa');
+        const mostraAttesa = (sn) => { if (attesaEl) attesaEl.style.display = sn ? 'flex' : 'none'; };
+        let datiAvviati = false, sessionePersa = false, timerUscita = null;
+        onAuthStateChanged(auth, u => {
+            if (u && !u.isAnonymous) {
+                clearTimeout(timerUscita); timerUscita = null;
+                if (sessionePersa) { location.reload(); return; } // sessione ritrovata dopo un'interruzione: ricarico i registri, senza nuovo accesso
+                mostraAttesa(false);
+                if (!datiAvviati) { datiAvviati = true; avviaDati(); }
+                return;
+            }
+            if (datiAvviati) sessionePersa = true;
+            mostraAttesa(true);
+            /* Dentro il gestionale la sessione è condivisa: si attende qualche secondo che sia visibile anche qui */
+            if (!timerUscita) timerUscita = setTimeout(tornaAllAccesso, NEL_GESTIONALE ? 8000 : 1500);
+        });
 
         // Inizializza data Pest Control se presente
         if(document.getElementById('pestDate')) {
-            document.getElementById('pestDate').value = oggiLocale();
+            document.getElementById('pestDate').value = new Date().toISOString().split('T')[0];
         }
 
         window.openTab = (tabId, btn, colorClass) => {
@@ -482,6 +540,8 @@
             document.getElementById('imageModal').style.display = 'flex'; 
         };
 
+        /* Letture e salvataggi dei registri: partono solo con la sessione confermata */
+        function avviaDati() {
         // --- 1. GESTIONE DATI STRUTTURA ---
         onSnapshot(doc(db, "configurazioni", "struttura"), (docSnap) => {
             if (docSnap.exists()) {
@@ -544,7 +604,7 @@
                         let tempRilevata = data.temperatura ? `${data.temperatura}°C` : '-';
                         if(data.alimento) tagsHtml += `<span class="item-tag">${data.alimento}</span>`;
                         // Se è una cottura e la temp è bassa, flagghiamo l'anomalia
-                        if(data.temperatura && (parseFloat(data.temperatura) < 60 && proc.includes('Cottura'))) { hasAnomaly = true; cCount++; }
+                        if(data.temperatura && (parseFloat(data.temperatura) < SOGLIA_COTTURA_C && proc.includes('Cottura'))) { hasAnomaly = true; cCount++; }
                         
                         let badgePrep = hasAnomaly ? `<span class="badge critico">❌ Temp. Inadeguata</span>` : `<span class="badge conforme">✓ Conforme</span>`;
                         htmlPrep += `<tr><td><strong>${proc}</strong></td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td>${tagsHtml}</div></td><td><strong style="font-size:16px;">${tempRilevata}</strong></td><td>${badgePrep}<br><span style="font-size:11px;">${data.note || ''}</span></td><td><strong>${data.operatore || 'Operatore'}</strong><br><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
@@ -555,7 +615,7 @@
                         for (const [nome, temp] of Object.entries(objTemp)) {
                             if (temp === "") continue; 
                             let val = parseFloat(temp); 
-                            let limit = (nome.toLowerCase().includes('cong') || nome.toLowerCase().includes('cella')) ? -18 : 4;
+                            const nl = nome.toLowerCase(); let limit = (nl.includes('cong') || nl.includes('freezer') || nl.includes('surgel')) ? -18 : 4; // solo i congelatori: una cella frigorifera è a +4 °C
                             if (val > limit) { hasAnomaly = true; tagsHtml += `<span class="item-tag alert">${nome}: ${val}°C ⚠️</span>`; } 
                             else { tagsHtml += `<span class="item-tag">${nome}: ${val}°C</span>`; }
                         }
@@ -676,14 +736,20 @@
         }
 
         // --- 6. SICUREZZA 81/08 E MANUTENZIONI ---
+        if (window.FotoDoc) { FotoDoc.monta('fotoSicurezzaD', { titolo: 'Foto o PDF del documento del controllo', sotto: 'Verbale o rapporto della ditta, cartellino, certificato: si allegano alla scadenza.' }); FotoDoc.monta('fotoPestD', { titolo: 'Foto o PDF del rapporto', sotto: 'Rapporto della ditta di disinfestazione o foto della postazione.' }); }
         if(document.getElementById('btnAddSicurezza')) {
             document.getElementById('btnAddSicurezza').addEventListener('click', async () => {
                 const n = document.getElementById('sicDocName').value.trim(); const c = document.getElementById('sicDocCat').value; 
                 const d = document.getElementById('sicDocDate').value; const ente = document.getElementById('sicEnte') ? document.getElementById('sicEnte').value.trim() : '';
                 
                 if(!n || !d) return alert("Devi inserire almeno il Nome Documento/Oggetto e la Data di scadenza.");
-                await addDoc(collection(db, "sicurezza_scadenze"), { nome: n, categoria: c, data_scadenza: d, ente: ente || 'Interno' });
-                document.getElementById('sicDocName').value = ''; if(document.getElementById('sicEnte')) document.getElementById('sicEnte').value = '';
+                const btnS = document.getElementById('btnAddSicurezza'); btnS.disabled = true; btnS.textContent = 'Salvataggio…';
+                try {
+                    const foto = await caricaFotoDoc('fotoSicurezzaD', 'sicurezza');
+                    await addDoc(collection(db, "sicurezza_scadenze"), { nome: n, categoria: c, data_scadenza: d, data_controllo: document.getElementById('sicDataControllo').value || '', ente: ente || 'Interno', foto });
+                    document.getElementById('sicDocName').value = ''; if(document.getElementById('sicEnte')) document.getElementById('sicEnte').value = ''; document.getElementById('sicDataControllo').value = ''; FotoDoc.svuota('fotoSicurezzaD');
+                } catch (e) { alert('Salvataggio non riuscito: ' + (e.message || e)); }
+                finally { btnS.disabled = false; btnS.textContent = 'Registra'; }
             });
             
             window.deleteScadenza = async (id) => { if(confirm("Sei sicuro di voler rimuovere questa scadenza?")) await deleteDoc(doc(db, "sicurezza_scadenze", id)); };
@@ -701,7 +767,7 @@
                     else if (diffDays <= 30) { badge = `<span class="badge gestito">⚠️ IN SCADENZA</span>`; rowClass = "row-warning"; giorniTxt = `<strong style="color:var(--warning)">Mancano ${diffDays} gg</strong>`; sWarn++; } 
                     else { badge = `<span class="badge conforme">✓ VALIDO</span>`; rowClass = ""; giorniTxt = `Tra ${diffDays} gg`; sOk++; }
                     
-                    htmlSic += `<tr class="${rowClass}"><td>${badge}</td><td><strong style="font-size:16px;">${parts[2]}/${parts[1]}/${parts[0]}</strong></td><td>${giorniTxt}</td><td><strong style="font-size:16px;">${data.nome}</strong><br><span class="badge sicurezza">${data.categoria}</span></td><td>${data.ente || 'Interno'}</td><td><button class="btn-del" onclick="deleteScadenza('${docSnap.id}')">Rimuovi</button></td></tr>`;
+                    htmlSic += `<tr class="${rowClass}"><td>${badge}</td><td><strong style="font-size:16px;">${parts[2]}/${parts[1]}/${parts[0]}</strong></td><td>${giorniTxt}</td><td><strong style="font-size:16px;">${data.nome}</strong><br><span class="badge sicurezza">${data.categoria}</span>${data.data_controllo ? `<br><small>Controllo del ${fData(data.data_controllo)}</small>` : ''}${window.FotoDoc && data.foto && data.foto.length ? '<br>' + FotoDoc.miniature(data.foto) : ''}</td><td>${data.ente || 'Interno'}</td><td><button class="btn-del" onclick="deleteScadenza('${docSnap.id}')">Rimuovi</button></td></tr>`;
                 });
                 if(tbody) tbody.innerHTML = htmlSic || '<tr><td colspan="6" style="text-align:center; padding: 40px;">Nessuna scadenza inserita.</td></tr>';
                 if(document.getElementById('kpi-sic-totali')) {
@@ -722,8 +788,13 @@
                 if(!d || !n) return alert("Inserisci Data e Nome Postazione.");
                 if(r !== 'Regolare (Intatta)' && (!action)) return alert("Azione Correttiva / Ripristino OBBLIGATORIA se l'esito non è Regolare!");
                 
-                await addDoc(collection(db, "haccp_pest_control"), { data_controllo: d, operatore: op || 'Interno', postazione: n, esito: r, azione_correttiva: action || 'Nessuna' });
-                document.getElementById('pestName').value = ''; if(document.getElementById('pestAction')) document.getElementById('pestAction').value = '';
+                const btnP = document.getElementById('btnAddPest'); btnP.disabled = true;
+                try {
+                    const foto = await caricaFotoDoc('fotoPestD', 'pest_control');
+                    await addDoc(collection(db, "haccp_pest_control"), { data_controllo: d, operatore: op || 'Interno', postazione: n, esito: r, azione_correttiva: action || 'Nessuna', foto });
+                    document.getElementById('pestName').value = ''; if(document.getElementById('pestAction')) document.getElementById('pestAction').value = ''; FotoDoc.svuota('fotoPestD');
+                } catch (e) { alert('Salvataggio non riuscito: ' + (e.message || e)); }
+                finally { btnP.disabled = false; }
             });
             
             window.deletePest = async (id) => { if(confirm("Rimuovere report del Pest Control?")) await deleteDoc(doc(db, "haccp_pest_control", id)); };
@@ -740,10 +811,11 @@
                     let azioneText = data.azione_correttiva || (isOk ? '-' : '<strong style="color:red">Azione mancante</strong>');
                     const parts = data.data_controllo.split('-'); const dataFormattata = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : data.data_controllo;
 
-                    htmlPest += `<tr class="${!isOk?'row-critical':''}"><td><strong style="font-size:15px;">${dataFormattata}</strong></td><td>${operatoreText}</td><td><strong style="font-size:15px;">${data.postazione}</strong></td><td>${badge}</td><td style="font-size:13px;">${azioneText}</td><td><button class="btn-del" onclick="deletePest('${docSnap.id}')">Rimuovi</button></td></tr>`;
+                    htmlPest += `<tr class="${!isOk?'row-critical':''}"><td><strong style="font-size:15px;">${dataFormattata}</strong></td><td>${operatoreText}</td><td><strong style="font-size:15px;">${data.postazione}</strong></td><td>${badge}</td><td style="font-size:13px;">${azioneText}${window.FotoDoc && data.foto && data.foto.length ? '<br>' + FotoDoc.miniature(data.foto) : ''}</td><td><button class="btn-del" onclick="deletePest('${docSnap.id}')">Rimuovi</button></td></tr>`;
                 });
                 if(tbody) tbody.innerHTML = htmlPest || '<tr><td colspan="6" style="text-align:center; padding: 40px;">Nessun controllo registrato.</td></tr>';
             });
+        }
         }
     </script>
 </body>

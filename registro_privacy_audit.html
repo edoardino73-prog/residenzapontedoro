@@ -2,6 +2,15 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro Privacy, Audit Forense & Atti di Nomina GDPR - Residenza Ponte D'Oro</title>
     
@@ -9,6 +18,8 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="db_nodi.js"></script>
+    <script src="auth_gate.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
 
     <style>
@@ -195,19 +206,11 @@
     <!-- MODALE AUTENTICAZIONE DIREZIONE -->
     <div id="modal-auth-audit" class="modal-overlay no-print">
         <div class="modal-content">
-            <h3 style="margin-top:0; color:#0284c7;">🛡️ Autenticazione Vigilanza GDPR</h3>
+            <h3 style="margin-top:0; color:#0284c7;">🛡️ Accesso riservato</h3>
             <p style="font-size:13px; color:#64748b;">L'accesso al Registro Forense degli Accessi è riservato al Titolare, alla Direzione Sanitaria e al Coordinamento.</p>
-            <div class="form-group" style="margin-bottom:12px;">
-                <label>Seleziona Profilo Autorizzato *</label>
-                <select id="auth_op_select"></select>
-            </div>
-            <div class="form-group" style="margin-bottom:18px;">
-                <label>PIN Personale *</label>
-                <input type="password" id="auth_op_pin" placeholder="••••" style="text-align:center; font-size:18px; letter-spacing:4px;" onkeypress="if(event.key==='Enter') confermaAuthAudit()">
-            </div>
+            <p style="font-size:14px; color:#991b1b; font-weight:600; margin:14px 0 18px;">⛔ Il tuo profilo non è abilitato a questa pagina. Se pensi sia un errore, chiedi alla Direzione di verificare il tuo incarico.</p>
             <div style="display:flex; gap:10px;">
                 <a href="index.html" class="btn btn-dark" style="flex:1; justify-content:center;">Torna a Reparto</a>
-                <button class="btn btn-primary" style="flex:1; justify-content:center;" onclick="confermaAuthAudit()">🔓 Sblocca Registro</button>
             </div>
         </div>
     </div>
@@ -219,6 +222,7 @@
             <span>👤 Revisore: <strong id="top-op-nome">Verifica...</strong></span>
             <span class="badge-ruolo" id="top-op-ruolo">-</span>
             <button class="btn btn-primary btn-sm" onclick="apriModalAuth()">🔄 Cambia Profilo</button>
+            <a href="privacy_manuale.html" class="btn btn-primary btn-sm">📘 Manuale Privacy &amp; Registri</a>
             <a href="index.html" class="btn btn-dark btn-sm">🏛️ Torna al Gestionale</a>
         </div>
     </div>
@@ -445,10 +449,6 @@
             messagingSenderId: "646708586773",
             appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
         };
-        // Data odierna nel fuso del browser: toISOString() usa UTC e, vicino a mezzanotte, restituisce il giorno sbagliato
-        function oggiLocale(d = new Date()) {
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
         firebase.initializeApp(firebaseConfig);
         const fbDb = firebase.database();
 
@@ -481,7 +481,7 @@
                 if (salvato) {
                     const op = JSON.parse(salvato);
                     const r = (op.incarico || "").toLowerCase();
-                    const autorizzato = r.includes("amministrazione") || r.includes("proprietà") || r.includes("titolare") || r.includes("direzione") || r.includes("coordinatore") || r.includes("medico");
+                    const autorizzato = (r.includes("amministra") || (window.AuthCore && AuthCore.eAdmin ? AuthCore.eAdmin() : false)) || r.includes("proprietà") || r.includes("titolare") || r.includes("direzione") || r.includes("coordinatore") || r.includes("medico");
                     if (autorizzato) {
                         operatoreCorrente = op;
                         document.getElementById('top-op-nome').innerText = `${op.nome} ${op.cognome || ''}`;
@@ -497,45 +497,14 @@
         }
 
         function apriModalAuth() {
-            const sel = document.getElementById('auth_op_select');
-            sel.innerHTML = '<option value="">-- Seleziona Profilo Direzionale --</option>';
-            db.operatori.filter(op => String(op.attivo) !== "false").forEach(op => {
-                sel.options.add(new Option(`${op.nome} ${op.cognome || ''} (${op.incarico})`, op.id));
-            });
-            document.getElementById('auth_op_pin').value = '';
             document.getElementById('modal-auth-audit').style.display = 'flex';
         }
 
-        function confermaAuthAudit() {
-            const idOp = document.getElementById('auth_op_select').value;
-            const pin = document.getElementById('auth_op_pin').value.trim();
-            if(!idOp) return alert("Seleziona un profilo!");
-            const op = db.operatori.find(o => String(o.id) === String(idOp));
-            if(!op) return;
-
-            const r = (op.incarico || "").toLowerCase();
-            const autorizzato = r.includes("amministrazione") || r.includes("proprietà") || r.includes("titolare") || r.includes("direzione") || r.includes("coordinatore") || r.includes("medico");
-            if(!autorizzato) {
-                return alert("⛔ ACCESSO NEGATO: Il Registro Privacy e Audit Forense è riservato esclusivamente a Titolare, Direzione Sanitaria e Coordinamento.");
-            }
-
-            if(String(op.pin) !== String(pin)) {
-                document.getElementById('auth_op_pin').value = '';
-                return alert("⛔ PIN non valido!");
-            }
-
-            operatoreCorrente = op;
-            localStorage.setItem('ponte_doro_logged_op', JSON.stringify((({ pin, ...resto }) => resto)(op)));
-            sessionStorage.setItem('ponte_doro_desktop_op', JSON.stringify((({ pin, ...resto }) => resto)(op)));
-            verificaSessione();
-        }
-
         /* --- CARICAMENTO DATI REALTIME --- */
-        // Accesso riservato al personale: senza il login della struttura si torna a index.html
-        firebase.auth().onAuthStateChanged(u => { if (!u || u.isAnonymous) window.location.replace('index.html'); });
+        AuthCore.proteggi();
         firebase.auth().onAuthStateChanged(user => {
-            if(user && !user.isAnonymous) {
-                fbDb.ref('gestionale_db').on('value', snap => {
+            if(user) {
+                DbNodi.on(fbDb, ['ospiti', 'diario', 'operatori', 'nomine_privacy', 'privacy', 'audit_logs'], snap => {
                     const d = snap.val() || {};
                     db.ospiti = forceArray(d.ospiti);
                     db.operatori = forceArray(d.operatori);
@@ -637,7 +606,7 @@
                 if(l.tipo_operazione === 'CANCELLAZIONE') bClass = 'badge-audit-canc';
                 if(l.tipo_operazione === 'ACCESSO') bClass = 'badge-audit-acc';
 
-                tbody.innerHTML += `<tr>
+                tbody.insertAdjacentHTML('beforeend', `<tr>
                     <td><small style="color:#64748b; font-family:monospace;">#${l.id}</small></td>
                     <td><strong>${dateStr}</strong></td>
                     <td><strong>${l.operatore_nome || '-'}</strong></td>
@@ -645,7 +614,7 @@
                     <td><span class="badge-audit ${bClass}">${l.tipo_operazione || 'EVENTO'}</span></td>
                     <td><strong>${l.modulo || '-'}</strong></td>
                     <td>${l.dettaglio || '-'}</td>
-                </tr>`;
+                </tr>`);
             });
         }
 
@@ -678,12 +647,13 @@
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
-            link.download = `Registro_Audit_GDPR_Ponte_D_Oro_${oggiLocale()}.csv`;
+            link.download = `Registro_Audit_GDPR_Ponte_D_Oro_${new Date().toISOString().split('T')[0]}.csv`;
             link.click();
         }
 
         function stampaRegistroAudit() {
             document.body.classList.remove('stampa-atto-mode');
+            cambiaTab('panel-audit', document.querySelectorAll('.tab-btn')[0]);
             document.getElementById('print-doc-titolo').innerText = "DOCUMENTO: Registro Ufficiale delle Operazioni e degli Accessi (Audit Trail Art. 30/32 GDPR)";
             document.getElementById('print-doc-data').innerText = `Emesso il: ${new Date().toLocaleDateString('it-IT')} ore ${new Date().toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})}`;
             document.getElementById('print-revisore-firma').innerText = operatoreCorrente ? `${operatoreCorrente.nome} ${operatoreCorrente.cognome || ''} (${operatoreCorrente.incarico})` : "Direzione";
@@ -692,6 +662,7 @@
 
         function stampaElencoNomine() {
             document.body.classList.remove('stampa-atto-mode');
+            cambiaTab('panel-nomine', document.querySelectorAll('.tab-btn')[1]);
             document.getElementById('print-doc-titolo').innerText = "DOCUMENTO: Elenco Ufficiale Soggetti Designati e Atti di Nomina Sottoscritti (Art. 28/29 GDPR)";
             document.getElementById('print-doc-data').innerText = `Emesso il: ${new Date().toLocaleDateString('it-IT')}`;
             window.print();
@@ -800,10 +771,10 @@
 
             nomine.sort((a,b) => String(b.data_sottoscrizione || '').localeCompare(String(a.data_sottoscrizione || ''))).forEach(n => {
                 const ts = String(n.data_sottoscrizione || '');
-                const dateStr = ts.length >= 19 ? `${formattaData(ts.substring(0,10))} ore ${ts.substring(11,16)}` : (ts || '-');
+                const dateStr = (v => { const d = new Date(v); return v && !isNaN(d) ? d.toLocaleDateString('it-IT') + ' ore ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : (v || '-'); })(ts);
                 const thumb = n.url_firma ? `<img src="${n.url_firma}" class="img-thumbnail" alt="Firma">` : '-';
 
-                tbody.innerHTML += `<tr>
+                tbody.insertAdjacentHTML('beforeend', `<tr>
                     <td><strong>${dateStr}</strong></td>
                     <td><strong>${n.nominativo}</strong></td>
                     <td><span class="badge-ruolo">${n.incarico}</span></td>
@@ -812,7 +783,7 @@
                     <td style="text-align:center;" class="no-print">
                         <button class="btn btn-primary btn-sm" onclick="stampaAttoNomina('${n.id}')">📄 Stampa Atto Completo</button>
                     </td>
-                </tr>`;
+                </tr>`);
             });
         }
 
@@ -821,17 +792,18 @@
             if(!n) return;
             const overlay = document.getElementById('stampa-atto-overlay');
             const ts = String(n.data_sottoscrizione || '');
-            const dateStr = ts.length >= 19 ? `${formattaData(ts.substring(0,10))} alle ore ${ts.substring(11,16)}` : '-';
+            const dOra = new Date(ts); /* l'orario è salvato in UTC: lo mostro nell'ora italiana */
+            const dateStr = ts && !isNaN(dOra) ? `${dOra.toLocaleDateString('it-IT')} alle ore ${dOra.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : '-';
 
             overlay.innerHTML = `
                 <div class="no-print" style="text-align:center; padding:15px; background:#0f172a; margin-bottom:20px;">
                     <button class="btn btn-warning" onclick="window.print()">🖨️ Stampa Atto Ufficiale A4</button>
                     <button class="btn btn-danger" onclick="chiudiStampaAtto()">❌ Chiudi Anteprima</button>
                 </div>
-                <div style="max-width:800px; margin:0 auto; font-family:'Times New Roman', serif; line-height:1.65; text-align:justify; padding:10px 20px; color:#000;">
-                    <div style="text-align:center; border-bottom:2px solid #0f766e; padding-bottom:12px; margin-bottom:25px;">
-                        <h1 style="margin:0; color:#0f766e; font-size:20pt; text-transform:uppercase;">Residenza Servita per Anziani "Ponte D'Oro"</h1>
-                        <p style="margin:4px 0 0 0; font-size:11pt;">Via Sardegna 10, 05100 Terni (TR) • Autorizzazione Comune di Terni / USL Umbria 2</p>
+                <div style="max-width:800px; margin:0 auto; font-family:'Times New Roman', serif; font-size:11pt; line-height:1.42; text-align:justify; padding:0 6px; color:#000;">
+                    <div style="text-align:center; border-bottom:2px solid #0f766e; padding-bottom:8px; margin-bottom:14px;">
+                        <h1 style="margin:0; color:#0f766e; font-size:16pt; text-transform:uppercase;">Residenza Servita per Anziani "Ponte D'Oro"</h1>
+                        <p style="margin:4px 0 0 0; font-size:11pt;">Via Sardegna 10, 05100 Terni (TR) • Residenza servita per anziani autosufficienti</p>
                     </div>
 
                     <h3 style="text-align:center; text-decoration:underline; margin-bottom:5px;">ATTO FORMALE DI DESIGNAZIONE E ISTRUZIONI OPERATIVE AL TRATTAMENTO DEI DATI</h3>
@@ -849,18 +821,20 @@
 
                     <p><strong>1. Principio di Necessità e Minimizzazione (Art. 5 e 9 GDPR):</strong> L'incaricato è autorizzato ad accedere ai soli dati strettamente indispensabili per l'espletamento delle proprie mansioni secondo il profilo RBAC assegnato.</p>
                     <p><strong>2. Segreto Professionale e Divieto di Diffusione:</strong> È fatto divieto assoluto di comunicare a terzi non legittimati, fotografare con dispositivi personali o diffondere informazioni sanitarie o anagrafiche degli ospiti, obbligo che permane anche dopo la cessazione del rapporto lavorativo o di appalto.</p>
-                    <p><strong>3. Custodia Credenziali (PIN) e Tracciamento Audit (Art. 32 GDPR):</strong> Il codice PIN assegnato è strettamente personale e incedibile. Ogni operazione eseguita sul gestionale è registrata in modo immutabile nel Registro Audit Forense con marca temporale.</p>
+                    <p><strong>3. Custodia Credenziali (email e password) e Tracciamento Audit (Art. 32 GDPR):</strong> Le credenziali assegnate sono strettamente personali e incedibile. Ogni operazione eseguita sul gestionale è registrata in modo immutabile nel Registro Audit Forense con marca temporale.</p>
                     <p><strong>4. Segnalazione Incidenti (Data Breach - Art. 33 GDPR):</strong> Qualsiasi anomalia o sospetta violazione dei dati deve essere comunicata immediatamente alla Direzione della Struttura.</p>
 
-                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:45px; page-break-inside:avoid;">
-                        <div>
-                            <p style="margin:4px 0;"><strong>Luogo e Data di Sottoscrizione Digitale:</strong><br>Terni, ${dateStr}</p>
-                            <p style="margin:4px 0; font-size:10pt;"><strong>Postazione:</strong> ${n.ip_dispositivo || "Postazione Direzionale Ponte D'Oro"}</p>
+                    <p style="margin:14px 0 4px;"><strong>Luogo e data di sottoscrizione:</strong> Terni, ${dateStr}</p>
+                    <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:10px; page-break-inside:avoid;">
+                        <div style="text-align:center; width:45%;">
+                            <p style="margin-bottom:5px;"><strong>Il Titolare del trattamento</strong></p>
+                            <div style="height:70px;"></div>
+                            <p style="margin-top:4px; border-top:1px solid #000; padding-top:4px;"><em>(timbro e firma)</em></p>
                         </div>
-                        <div style="text-align:center;">
-                            <p style="margin-bottom:5px;"><strong>Firma Autografa per Presa Visione e Accettazione</strong></p>
-                            <img src="${n.url_firma}" style="max-width:230px; max-height:90px; border-bottom:1px solid #000;">
-                            <p style="margin-top:4px;"><em>${n.nominativo}</em></p>
+                        <div style="text-align:center; width:45%;">
+                            <p style="margin-bottom:5px;"><strong>Il designato, per presa visione e accettazione</strong></p>
+                            <div style="height:70px; display:flex; align-items:flex-end; justify-content:center;">${n.url_firma ? `<img src="${n.url_firma}" style="max-width:230px; max-height:88px;">` : ''}</div>
+                            <p style="margin-top:4px; border-top:1px solid #000; padding-top:4px;"><em>${n.nominativo}</em></p>
                         </div>
                     </div>
                 </div>
@@ -874,5 +848,6 @@
             document.body.classList.remove('stampa-atto-mode');
         }
     </script>
+<script src="colore_ospiti.js"></script>
 </body>
 </html>

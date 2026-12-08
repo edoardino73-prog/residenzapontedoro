@@ -1,0 +1,219 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "gestionale_db": {
+      ".read": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true",
+      "ospiti": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "diario": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "terapie": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "operatori": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "uscite": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "trasporti": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "attivita": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "guardaroba": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "consegne": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "consegne_argomento": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "bina": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "pai": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "infortuni": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "somministrazioni": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "parametri": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "nomine_privacy": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "condizioni_ingresso": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "posti_letto": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "configurazione_capienza": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "privacy": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true",
+        "violazioni": {
+          "$id": {
+            ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && !data.exists() && newData.exists()"
+          }
+        }
+      },
+      "programma_docce": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "configurazione_oss": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "autosufficienza": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "turni": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "documenti_struttura": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "rette": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "rette_addebiti": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "rette_incassi": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "rette_solleciti": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "rette_fatturazione": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "rette_fatture": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true",
+        "$id": {
+          ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && newData.exists()"
+        }
+      },
+      "parametri_conformita": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "portale_accessi": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "portale_contenuti": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "portale_messaggi": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+      },
+      "audit_logs": {
+        "$id": {
+          ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && !data.exists() && newData.exists() && newData.child('uid').val() === auth.uid"
+        }
+      },
+      "archivio_eliminati": {
+        "$id": {
+          ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && !data.exists() && newData.exists()"
+        }
+      },
+      "utenti": {
+        "$uid": {
+          ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true"
+        }
+      },
+      "surveys": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true",
+        "$id": {
+          ".write": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true) || (auth != null && !data.exists() && newData.exists())",
+          ".validate": "newData.hasChildren(['id','data','cibo','igiene','personale','attivita','struttura']) && (!newData.child('note').exists() || (newData.child('note').isString() && newData.child('note').val().length <= 2000))"
+        }
+      },
+      "turni_responsabili": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true"
+      },
+      "turni_config": {
+        ".write": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true) || (auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/turni_responsabili/' + root.child('gestionale_db/utenti/' + auth.uid + '/operatore_id').val()).val() === true)",
+        ".read": "(auth != null && root.child('timbrature_dispositivi/' + auth.uid + '/autorizzato').val() === true)"
+      },
+      "turni_mesi": {
+        ".write": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true) || (auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/turni_responsabili/' + root.child('gestionale_db/utenti/' + auth.uid + '/operatore_id').val()).val() === true)",
+        ".read": "(auth != null && root.child('timbrature_dispositivi/' + auth.uid + '/autorizzato').val() === true)"
+      },
+      "turni_richieste": {
+        "$id": {
+          ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+        }
+      },
+      "glicemie": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true",
+        ".indexOn": [
+          "ospite_id"
+        ]
+      },
+      "vaccinazioni": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true",
+        ".indexOn": [
+          "soggetto_id",
+          "stagione"
+        ]
+      },
+      "presidi": {
+        ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true",
+        ".indexOn": [
+          "ospite_id"
+        ]
+      }
+    },
+    "portale": {
+      ".read": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true",
+      ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true",
+      "$codice": {
+        ".read": "auth != null"
+      }
+    },
+    "portale_pubblico": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true"
+    },
+    "gestionale_riservato": {
+      ".read": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true",
+      ".write": "auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true"
+    },
+    "timbrature_dispositivi": {
+      ".read": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true)",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true) || (auth != null && auth.uid === $uid && !data.exists() && newData.child('autorizzato').val() === false)"
+      }
+    },
+    "timbrature_anagrafica": {
+      ".read": "(auth != null && root.child('timbrature_dispositivi/' + auth.uid + '/autorizzato').val() === true) || (auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true)",
+      ".write": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true)"
+    },
+    "timbrature": {
+      ".read": "(auth != null && root.child('timbrature_dispositivi/' + auth.uid + '/autorizzato').val() === true) || (auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true)",
+      ".indexOn": [
+        "operatore_id",
+        "ts"
+      ],
+      "$id": {
+        ".write": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true) || (auth != null && root.child('timbrature_dispositivi/' + auth.uid + '/autorizzato').val() === true && !data.exists() && newData.child('ts').val() === now && newData.child('dispositivo').val() === auth.uid && (newData.child('tipo').val() === 'E' || newData.child('tipo').val() === 'U') && (newData.child('metodo').val() === 'NFC' || newData.child('metodo').val() === 'PIN') && root.child('timbrature_anagrafica/' + newData.child('operatore_id').val() + '/attivo').val() !== false && root.child('timbrature_anagrafica/' + newData.child('operatore_id').val()).exists())"
+      }
+    },
+    "tesserini": {
+      ".read": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true)",
+      ".write": "(auth != null && root.child('gestionale_db/utenti/' + auth.uid + '/attivo').val() === true && root.child('gestionale_db/utenti/' + auth.uid + '/gestione').val() === true)"
+    }
+  }
+}

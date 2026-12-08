@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portale familiari - Residenza Ponte D'Oro</title>
+
+    <!-- Firebase v8 -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+    <script src="auth_gate.js"></script>
+    <script src="tema_stagionale.js"></script>
+    <script src="portale_core.js"></script>
+    <script src="lib/qrcodejs-1.0.0.min.js"></script>
+
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f6f9; padding: 25px; color: #2c3e50; }
+        .container { max-width: 1180px; margin: 0 auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 15px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+        h2 { margin: 0; } h4 { margin: 22px 0 8px; color: #0e7490; }
+        .btn { padding: 9px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: white; text-decoration: none; display: inline-block; font-size: 13px; }
+        .btn-primary { background: #0e7490; } .btn-success { background: #1a8f4e; } .btn-warning { background: #b45309; } .btn-danger { background: #c0392b; } .btn-dark { background: #34495e; }
+        .btn-outline { background: #fff; border: 1px solid #0e7490; color: #0e7490; } .btn-sm { padding: 5px 8px; font-size: 12px; }
+        .btn:disabled { opacity: .55; cursor: default; }
+        .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+        .tab { padding: 10px 18px; border-radius: 6px; border: 2px solid #cbd5e1; background: #fff; font-weight: bold; cursor: pointer; font-size: 14px; color: #334155; }
+        .tab.on { background: #0e7490; border-color: #0e7490; color: #fff; }
+        .panel { display: none; } .panel.on { display: block; }
+        .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+        .toolbar label, .fg label { font-size: 13px; font-weight: bold; }
+        select, input, textarea { padding: 8px; border: 1px solid #ced4da; border-radius: 4px; font-size: 14px; font-family: inherit; }
+        .form-box { background: #f8f9fa; padding: 15px 18px; border-radius: 5px; margin-bottom: 20px; border-left: 4px solid #0e7490; }
+        .fg { display: flex; flex-direction: column; gap: 4px; min-width: 150px; flex: 1; }
+        .row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+        .scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { border: 1px solid #e9ecef; padding: 8px; text-align: left; vertical-align: middle; } th { background: #eaf2f1; }
+        .chip { display: inline-block; border-radius: 6px; padding: 3px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; margin: 1px; }
+        .ok { background: #dcefea; color: #0f4a45; } .warn { background: #fef3c7; color: #78350f; } .bad { background: #fee2e2; color: #991b1b; } .muted { background: #f0f3f2; color: #586b69; }
+        .note { color: #64748b; font-size: 12px; margin: 8px 0 0; }
+        .stato { background: #f1f5f9; border-radius: 6px; padding: 8px 12px; font-size: 13px; margin-bottom: 14px; }
+        .chk { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; margin: 6px 0; }
+        .chk input { margin-top: 3px; }
+        .menu-grid { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 6px 10px; align-items: center; }
+        .menu-grid input { width: 100%; box-sizing: border-box; }
+        /* anteprima del tema: usa le stesse variabili della pagina dei familiari */
+        #anteprima { border-radius: 12px; overflow: hidden; background: var(--t-sfondo, #f4f6f9); border: 1px solid #cbd5e1; max-width: 460px; }
+        #anteprima .a-head { background: linear-gradient(135deg, var(--t-primario, #0f766e), var(--t-scuro, #115e59)); color: #fff; padding: 16px; }
+        #anteprima .a-head h3 { margin: 6px 0 2px; font-size: 18px; border: none; padding: 0; color: #fff; }
+        #anteprima .a-body { padding: 14px; color: var(--t-testo, #1e293b); }
+        #anteprima .a-card { background: var(--t-card, #fff); border: 1px solid var(--t-bordo, #cbd5e1); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+        #anteprima .a-card b { color: var(--t-h1, #0f766e); }
+        #anteprima .a-btn { display: inline-block; background: var(--t-accento, #b45309); color: #fff; border-radius: 8px; padding: 8px 14px; font-weight: bold; }
+        #anteprima .a-soft { background: var(--t-soft, #e6f4f2); border-radius: 8px; padding: 8px; font-size: 13px; }
+        .periodo { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+        .periodo.attivo { border-color: #0e7490; background: #ecfeff; }
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body>
+<div class="container" id="contenuto">
+    <div class="header-bar">
+        <div>
+            <h2>🏡 Portale familiari</h2>
+            <small style="color:#64748b;">Una pagina personale e in sola lettura per i familiari autorizzati, con il consenso registrato - Residenza Ponte D'Oro</small>
+        </div>
+        <div class="no-print" style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-success" id="btn-pubblica" onclick="pubblicaOra()">📡 Pubblica aggiornamento</button>
+            <a href="index.html" class="btn btn-dark">🏛️ Torna al Gestionale</a>
+        </div>
+    </div>
+    <div class="stato" id="stato-pub" role="status">Caricamento...</div>
+
+    <div class="tabs no-print">
+        <button class="tab on" id="tab-accessi" onclick="mostraTab('accessi')">👪 Accessi e consensi</button>
+        <button class="tab" id="tab-contenuti" onclick="mostraTab('contenuti')">📰 Contenuti</button>
+        <button class="tab" id="tab-tema" onclick="mostraTab('tema')">🎨 Aspetto stagionale</button>
+        <button class="tab" id="tab-info" onclick="mostraTab('info')">ℹ️ Come funziona</button>
+    </div>
+
+    <!-- ACCESSI -->
+    <div class="panel on" id="panel-accessi">
+        <div class="toolbar no-print">
+            <label for="f-ospite">Ospite</label><select id="f-ospite" onchange="renderAccessi()"></select>
+            <button class="btn btn-primary" onclick="nuovoAccesso()">➕ Nuovo accesso per un familiare</button>
+        </div>
+
+        <div class="form-box" id="form-accesso" style="display:none;">
+            <input type="hidden" id="ac-id">
+            <div class="row">
+                <div class="fg"><label for="ac-ospite">Ospite *</label><select id="ac-ospite" onchange="aggiornaVincoliConsenso()"></select></div>
+                <div class="fg"><label for="ac-nome">Nome e cognome del familiare *</label><input type="text" id="ac-nome"></div>
+                <div class="fg"><label for="ac-parentela">Parentela *</label>
+                    <select id="ac-parentela"><option>Figlio/a</option><option>Coniuge / compagno/a</option><option>Nipote</option><option>Fratello / sorella</option><option>Amministratore di sostegno</option><option>Altro</option></select></div>
+            </div>
+            <div class="row">
+                <div class="fg"><label for="ac-da">Consenso rilasciato da *</label>
+                    <select id="ac-da"><option>L'ospite</option><option>Amministratore di sostegno / tutore</option><option>Delegato dall'ospite</option></select></div>
+                <div class="fg"><label for="ac-data">Data del consenso *</label><input type="date" id="ac-data"></div>
+                <div class="fg" style="flex:2;"><label for="ac-note">Note (dove è conservato il modulo firmato, ecc.)</label><input type="text" id="ac-note"></div>
+            </div>
+            <fieldset style="border:1px solid #cbd5e1; border-radius:6px; margin:0 0 12px;">
+                <legend style="font-weight:bold; font-size:13px; padding:0 6px;">Cosa può vedere questo familiare</legend>
+                <label class="chk"><input type="checkbox" checked disabled> <span><b>Vita in struttura</b>: bacheca, menù della settimana, orari di visita e messaggi della struttura (sempre inclusi)</span></label>
+                <label class="chk"><input type="checkbox" id="ac-stato"> <span><b>Sintesi della giornata</b> dell'ospite: pasti, bevande, cura della persona, attività svolte (nessun dato clinico o terapia)</span></label>
+                <label class="chk"><input type="checkbox" id="ac-rette"> <span><b>Situazione della retta</b>: saldo e movimenti degli ultimi mesi (solo per chi paga la retta)</span></label>
+                <p class="note" id="ac-vincolo" style="color:#991b1b; display:none;"></p>
+            </fieldset>
+            <button class="btn btn-success" onclick="salvaAccesso()">💾 Salva e pubblica</button>
+            <button class="btn btn-dark" onclick="chiudiForm()">Annulla</button>
+            <button class="btn btn-outline" id="btn-da-anagrafica" onclick="daAnagrafica()">Usa il familiare indicato in anagrafica</button>
+            <p class="note">Il consenso deve essere acquisito per iscritto prima di attivare le voci facoltative. Il codice di accesso si genera al salvataggio e si consegna con la lettera stampabile.</p>
+        </div>
+
+        <div class="scroll"><table id="tab-accessi-lista"></table></div>
+    </div>
+
+    <!-- CONTENUTI -->
+    <div class="panel" id="panel-contenuti">
+        <h4>Informazioni della struttura</h4>
+        <div class="form-box">
+            <div class="row">
+                <div class="fg"><label for="in-nome">Nome della struttura</label><input type="text" id="in-nome"></div>
+                <div class="fg"><label for="in-tel">Telefono</label><input type="text" id="in-tel"></div>
+                <div class="fg"><label for="in-email">Email</label><input type="text" id="in-email"></div>
+            </div>
+            <div class="row">
+                <div class="fg"><label for="in-ind">Indirizzo</label><input type="text" id="in-ind"></div>
+                <div class="fg"><label for="in-orari">Orari di visita</label><input type="text" id="in-orari" placeholder="Es. tutti i giorni 10:00-12:00 e 16:00-18:30"></div>
+            </div>
+            <div class="row">
+                <div class="fg"><label for="in-note">Indicazioni per le visite</label><textarea id="in-note" rows="2" placeholder="Es. preferibile avvisare in portineria; non portare cibi senza accordarsi con il personale"></textarea></div>
+                <div class="fg"><label for="in-coord">Coordinate per il pagamento della retta (visibili solo a chi ha il consenso retta)</label><textarea id="in-coord" rows="2" placeholder="Es. Bonifico a ... IBAN ... causale: retta mese e nome ospite"></textarea></div>
+            </div>
+            <button class="btn btn-success" onclick="salvaInfo()">💾 Salva informazioni</button>
+        </div>
+
+        <h4>Menù della settimana</h4>
+        <div class="form-box">
+            <div class="row"><div class="fg"><label for="mn-titolo">Titolo (facoltativo)</label><input type="text" id="mn-titolo" placeholder="Es. Menù autunno-inverno"></div></div>
+            <div class="menu-grid" id="menu-grid"></div>
+            <p style="margin-top:12px;"><button class="btn btn-success" onclick="salvaMenu()">💾 Salva menù</button></p>
+        </div>
+
+        <h4>Bacheca: notizie ed eventi</h4>
+        <div class="form-box">
+            <div class="row">
+                <div class="fg" style="max-width:170px;"><label for="bc-tipo">Tipo</label><select id="bc-tipo"><option value="notizia">Notizia</option><option value="evento">Evento in programma</option></select></div>
+                <div class="fg" style="max-width:190px;"><label for="bc-data">Data *</label><input type="date" id="bc-data"></div>
+                <div class="fg"><label for="bc-titolo">Titolo *</label><input type="text" id="bc-titolo" maxlength="90"></div>
+            </div>
+            <div class="row">
+                <div class="fg"><label for="bc-testo">Testo *</label><textarea id="bc-testo" rows="3" maxlength="800"></textarea></div>
+                <div class="fg"><label for="bc-foto">Foto (facoltativa)</label><input type="file" id="bc-foto" accept="image/*">
+                    <label class="chk" style="margin-top:8px;"><input type="checkbox" id="bc-consenso-foto"> <span>Confermo che le persone riconoscibili nella foto hanno il consenso all'uso dell'immagine</span></label></div>
+            </div>
+            <button class="btn btn-success" id="btn-bacheca" onclick="salvaBacheca()">📌 Pubblica in bacheca</button>
+        </div>
+        <div class="scroll"><table id="tab-bacheca"></table></div>
+
+        <h4>Messaggi ai familiari</h4>
+        <div class="form-box">
+            <div class="row">
+                <div class="fg" style="max-width:300px;"><label for="ms-dest">Destinatari</label><select id="ms-dest"></select></div>
+                <div class="fg" style="flex:3;"><label for="ms-testo">Messaggio *</label><textarea id="ms-testo" rows="2" maxlength="500" placeholder="Es. Domenica pomeriggio festa con la musica dal vivo: siete i benvenuti."></textarea></div>
+            </div>
+            <button class="btn btn-success" onclick="salvaMessaggio()">✉️ Invia messaggio</button>
+            <p class="note">I messaggi compaiono nella pagina dei familiari come comunicazione della struttura (senza il nome dell'operatore). Non scrivere informazioni cliniche.</p>
+        </div>
+        <div class="scroll"><table id="tab-messaggi"></table></div>
+
+        <h4>Cosa comprende la sintesi della giornata</h4>
+        <div class="form-box">
+            <label class="chk"><input type="checkbox" id="st-pasti"> Pasti (consumati per intero, in parte, non consumati)</label>
+            <label class="chk"><input type="checkbox" id="st-idr"> Bevande (numero approssimativo di bicchieri)</label>
+            <label class="chk"><input type="checkbox" id="st-cura"> Cura della persona (doccia, igiene, capelli)</label>
+            <label class="chk"><input type="checkbox" id="st-att"> Attività svolte (animazione)</label>
+            <button class="btn btn-success" onclick="salvaImpostazioniStato()">💾 Salva</button>
+            <p class="note">Valgono solo per i familiari che hanno il consenso alla sintesi della giornata. Evacuazioni, parametri, terapie e diario clinico non vengono mai pubblicati.</p>
+        </div>
+    </div>
+
+    <!-- TEMA -->
+    <div class="panel" id="panel-tema">
+        <p>Il portale dei familiari e il questionario pubblico cambiano colori e decorazioni nel corso dell'anno. Il gestionale interno resta sempre sobrio.</p>
+        <div class="row">
+            <div style="flex:1; min-width:300px;">
+                <div class="form-box">
+                    <div class="chk"><input type="radio" name="tm-mod" id="tm-auto" value="auto"> <label for="tm-auto"><b>Automatico</b>: cambia da solo secondo il calendario qui sotto</label></div>
+                    <div class="chk"><input type="radio" name="tm-mod" id="tm-man" value="manuale"> <label for="tm-man"><b>Scelgo io</b>: resta fisso finché non lo cambio</label></div>
+                    <div class="row" style="margin:6px 0 0 26px;"><select id="tm-tema" onchange="document.getElementById('tm-man').checked = true; anteprima(this.value)"></select></div>
+                    <div class="chk"><input type="radio" name="tm-mod" id="tm-off" value="spento"> <label for="tm-off"><b>Spento</b>: sempre l'aspetto standard</label></div>
+                    <div class="chk" style="margin-top:10px; padding-top:10px; border-top:1px solid #e2e8f0;"><input type="checkbox" id="tm-comp" checked> <label for="tm-comp"><b>🎂 Layout di compleanno</b>: nel giorno del compleanno dell'ospite, la pagina della sua famiglia diventa di festa (colori, palloncini e saluto «Tanti auguri») e mostra un riquadro con gli auguri. Vale anche se il tema sopra è spento.</label></div>
+                    <div class="row" style="margin:4px 0 0 26px;"><button class="btn btn-outline btn-sm" type="button" onclick="anteprima('compleanno')">Anteprima compleanno</button></div>
+                    <p><button class="btn btn-success" onclick="salvaTema()">💾 Salva e pubblica</button></p>
+                    <p class="note" id="tm-oggi"></p>
+                </div>
+                <h4>Calendario automatico</h4>
+                <div id="tm-calendario"></div>
+                <p class="note">Natale, Halloween e Pasqua hanno la precedenza sulle stagioni. La data di Pasqua viene calcolata ogni anno.</p>
+            </div>
+            <div style="flex:1; min-width:300px;">
+                <h4 style="margin-top:0;">Anteprima</h4>
+                <div id="anteprima">
+                    <div class="a-head">
+                        <div data-tema-fascia></div>
+                        <h3>Novità su Anna</h3>
+                        <div style="font-size:13px; opacity:.95;">Residenza Servita Ponte D'Oro</div>
+                        <div data-tema-saluto style="margin-top:6px;"></div>
+                    </div>
+                    <div class="a-body">
+                        <div class="a-card"><b>Messaggio dalla struttura</b><br>Domenica pomeriggio festa con la musica dal vivo.</div>
+                        <div class="a-card"><b>La giornata</b><div class="a-soft" style="margin-top:6px;">Pranzo: ha consumato il pasto per intero</div></div>
+                        <span class="a-btn">Esempio di pulsante</span>
+                    </div>
+                </div>
+                <p class="note">L'anteprima mostra l'aspetto del tema selezionato. Nella pagina reale compaiono anche piccole decorazioni che scendono lentamente (disattivate per chi ha scelto di ridurre i movimenti sul proprio dispositivo).</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- INFO -->
+    <div class="panel" id="panel-info">
+        <h4>Come funziona</h4>
+        <ul style="line-height:1.7; font-size:14px;">
+            <li><b>Pagina personale.</b> Ogni familiare autorizzato riceve un link (e un QR) con un codice lungo e casuale. Il link apre la pagina <code>portale.html</code>: solo lettura, nessun inserimento di dati.</li>
+            <li><b>Solo ciò che è stato consentito.</b> La pagina contiene una copia preparata da qui con i soli contenuti per cui esiste il consenso registrato. I familiari non accedono mai al gestionale né agli altri ospiti.</li>
+            <li><b>Aggiornamento.</b> La copia si aggiorna quando premi “Pubblica aggiornamento”, quando salvi un contenuto e, in automatico, ogni mezz'ora mentre il gestionale è aperto. Se nessuno usa il gestionale, la pagina mostra l'ultimo aggiornamento disponibile (con data e ora).</li>
+            <li><b>Revoca.</b> “Revoca” cancella subito la pagina di quel familiare; il link smette di funzionare. Il consenso e la revoca restano registrati.</li>
+            <li><b>Chi ha il link vede la pagina.</b> Il link va consegnato solo al familiare e va considerato personale; in caso di smarrimento si revoca e se ne crea uno nuovo.</li>
+            <li><b>Dove va pubblicata.</b> <code>portale.html</code> (insieme a <code>tema_stagionale.js</code>) deve essere raggiungibile da internet, come il questionario pubblico.</li>
+            <li><b>Rispetto del consenso.</b> Se in anagrafica l'ospite ha negato la comunicazione ai referenti, la sintesi della giornata e la retta non vengono pubblicate anche se spuntate qui.</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+        authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+        databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "residenza-ponte-d-oro",
+        storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+        messagingSenderId: "646708586773",
+        appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const fbDb = firebase.database();
+
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const arr = (d) => !d ? [] : (Array.isArray(d) ? d : Object.values(d)).filter(x => x && typeof x === 'object');
+    const pad = (n) => String(n).padStart(2, '0');
+    const isoOggi = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const fData = (iso) => { if (!iso) return '-'; const p = String(iso).slice(0, 10).split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+    let _ult = 0; const nuovoId = () => { let id = Date.now(); if (id <= _ult) id = _ult + 1; _ult = id; return id; };
+    const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+
+    let db = { ospiti: [], accessi: [], contenuti: {}, messaggi: [] };
+    let pubblicazioneInCorso = false, timerPub = null;
+
+    /* ---- sessione, accesso e audit ---- */
+    function operatoreSessione() {
+        try { const raw = localStorage.getItem('ponte_doro_logged_op'); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+    }
+    const nomeOp = () => { const o = operatoreSessione(); return o ? `${o.nome} ${o.cognome || ''}`.trim() : 'Operatore'; };
+    function accessoConsentito() {
+        const o = operatoreSessione(); if (!o) return false;
+        const r = (o.incarico || '').toLowerCase();
+        return (window.AuthCore && AuthCore.eAdmin ? AuthCore.eAdmin() : false) || /amministra|propriet|titolare|direzione|coordinatore|medico|infermiere|animatore|educatore/.test(r);
+    }
+    function scriviAudit(tipo, ospiteId, dettaglio) {
+        const op = operatoreSessione(); const id = nuovoId();
+        const osp = db.ospiti.find(o => String(o.id) === String(ospiteId));
+        return fbDb.ref('gestionale_db/audit_logs/' + id).set({
+            id: id, timestamp: new Date().toISOString(), operatore_id: op ? op.id : 'NON_ID',
+            operatore_nome: op ? `${op.nome} ${op.cognome || ''} [${op.incarico || '-'}]` : 'Sistema',
+            ospite_id: ospiteId ? String(ospiteId) : '-', ospite_nome: osp ? osp.nome : 'Generale / Struttura',
+            tipo_operazione: tipo, modulo: 'PORTALE FAMILIARI', dettaglio: dettaglio
+        });
+    }
+    const nomeOspite = (id) => { const o = db.ospiti.find(x => String(x.id) === String(id)); return o ? o.nome : '(ospite non più presente)'; };
+
+    if (!accessoConsentito()) {
+        document.getElementById('contenuto').innerHTML = '<div style="padding:40px; text-align:center;"><h2>🔒 Accesso riservato</h2><p>La gestione del portale familiari è riservata a Direzione, coordinamento, infermieri e animazione. Accedi dal gestionale con un profilo abilitato, poi riapri questa pagina.</p><a href="index.html" class="btn btn-dark">Torna al Gestionale</a></div>';
+    } else {
+        AuthCore.proteggi();
+        firebase.auth().onAuthStateChanged(user => {
+            if (!user || user.isAnonymous) return;
+            fbDb.ref('gestionale_db/ospiti').on('value', s => { db.ospiti = arr(s.val()).filter(o => !o.fine_servizio).sort((a, b) => String(a.nome).localeCompare(String(b.nome))); popolaOspiti(); renderAccessi(); });
+            fbDb.ref('gestionale_db/portale_accessi').on('value', s => { db.accessi = arr(s.val()); renderAccessi(); aggiornaStato(); });
+            fbDb.ref('gestionale_db/portale_contenuti').on('value', s => { db.contenuti = s.val() || {}; renderContenuti(); renderTema(); aggiornaStato(); });
+            fbDb.ref('gestionale_db/portale_messaggi').on('value', s => { db.messaggi = arr(s.val()); renderMessaggi(); });
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('ac-data').value = isoOggi(); document.getElementById('bc-data').value = isoOggi();
+            const g = document.getElementById('menu-grid');
+            g.innerHTML = '<b></b><b>Pranzo</b><b>Cena</b>' + GIORNI.map((n, i) => `<span>${n}</span><input type="text" id="mn-p${i}" aria-label="Pranzo ${n}"><input type="text" id="mn-c${i}" aria-label="Cena ${n}">`).join('');
+            const t = document.getElementById('tm-tema');
+            TemaStagionale.ORDINE.forEach(id => t.options.add(new Option(TemaStagionale.TEMI[id].nome, id)));
+        });
+    }
+
+    function mostraTab(t) {
+        ['accessi', 'contenuti', 'tema', 'info'].forEach(x => {
+            document.getElementById('panel-' + x).classList.toggle('on', x === t);
+            document.getElementById('tab-' + x).classList.toggle('on', x === t);
+        });
+        if (t === 'tema') renderTema();
+    }
+
+    function popolaOspiti() {
+        const opz = db.ospiti.map(o => `<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('');
+        const f = document.getElementById('f-ospite'), v = f.value;
+        f.innerHTML = '<option value="">Tutti gli ospiti</option>' + opz; f.value = v;
+        const a = document.getElementById('ac-ospite'), va = a.value; a.innerHTML = opz; if (va) a.value = va;
+        const m = document.getElementById('ms-dest'), vm = m.value;
+        m.innerHTML = '<option value="tutti">Tutti i familiari</option>' + db.ospiti.map(o => `<option value="${esc(o.id)}">Solo i familiari di ${esc(o.nome)}</option>`).join(''); m.value = vm || 'tutti';
+    }
+
+    /* ---- pubblicazione ---- */
+    function aggiornaStato() {
+        const att = db.accessi.filter(a => a.attivo !== false && !a.revocato_il).length;
+        const ult = db.contenuti.ultima_pubblicazione;
+        const el = document.getElementById('stato-pub');
+        if (!el) return;
+        el.innerHTML = `Accessi attivi: <b>${att}</b> · Ultima pubblicazione: <b>${ult ? new Date(ult).toLocaleString('it-IT') : 'mai'}</b>`;
+        if (!pubblicazioneInCorso && ult === undefined && att > 0 && !aggiornaStato._fatto) { aggiornaStato._fatto = true; pubblicaOra(true); }
+    }
+    async function pubblicaOra(silenzioso) {
+        if (pubblicazioneInCorso) return;
+        pubblicazioneInCorso = true;
+        const b = document.getElementById('btn-pubblica'); b.disabled = true; b.innerText = '⏳ Pubblicazione...';
+        try {
+            const r = await PortaleCore.pubblica();
+            await scriviAudit('MODIFICA', null, `Pubblicato aggiornamento del portale familiari (${r.pubblicate} pagine attive, ${r.rimosse} rimosse)`);
+            if (!silenzioso) alert(`✅ Pubblicato: ${r.pubblicate} pagine attive${r.rimosse ? `, ${r.rimosse} rimosse` : ''}.`);
+        } catch (e) { alert('Pubblicazione non riuscita: ' + (e.message || e)); }
+        pubblicazioneInCorso = false; b.disabled = false; b.innerText = '📡 Pubblica aggiornamento';
+    }
+    function pubblicaDopo() { clearTimeout(timerPub); timerPub = setTimeout(() => pubblicaOra(true), 1200); }
+
+    /* ---- accessi e consensi ---- */
+    // Indirizzo del sito pubblico per le famiglie (progetto Cloudflare dei parenti)
+    const SITO_PUBBLICO = 'https://parentipontedoro.pages.dev/';
+    function linkAccesso(a) { return new URL('portale.html', SITO_PUBBLICO).href + '?c=' + encodeURIComponent(a.codice); }
+    function chipConsensi(a) {
+        const c = a.consensi || {};
+        return '<span class="chip ok">Vita in struttura</span>' + (c.stato ? '<span class="chip ok">Sintesi giornata</span>' : '') + (c.rette ? '<span class="chip warn">Retta</span>' : '');
+    }
+    function renderAccessi() {
+        const t = document.getElementById('tab-accessi-lista'); if (!t) return;
+        const f = document.getElementById('f-ospite').value;
+        const lista = db.accessi.filter(a => !f || String(a.ospite_id) === String(f)).sort((x, y) => String(nomeOspite(x.ospite_id)).localeCompare(nomeOspite(y.ospite_id)) || String(x.familiare).localeCompare(y.familiare));
+        if (!lista.length) { t.innerHTML = '<tr><td style="padding:16px; color:#64748b;">Nessun accesso. Usa “Nuovo accesso per un familiare” dopo aver raccolto il consenso.</td></tr>'; return; }
+        t.innerHTML = '<tr><th>Ospite</th><th>Familiare</th><th>Consenso</th><th>Cosa vede</th><th>Stato</th><th class="no-print">Azioni</th></tr>' + lista.map(a => {
+            const attivo = a.attivo !== false && !a.revocato_il;
+            return `<tr>
+                <td><b>${esc(nomeOspite(a.ospite_id))}</b></td>
+                <td>${esc(a.familiare)}<br><small>${esc(a.parentela || '')}</small></td>
+                <td>${fData(a.data_consenso)}<br><small>${esc(a.consenso_da || '')}</small></td>
+                <td>${chipConsensi(a)}</td>
+                <td>${attivo ? '<span class="chip ok">Attivo</span>' : `<span class="chip bad">Revocato ${fData(a.revocato_il)}</span>`}</td>
+                <td class="no-print" style="white-space:nowrap;">${attivo ? `
+                    <button class="btn btn-primary btn-sm" onclick="copiaLink(${a.id})">🔗 Copia link</button>
+                    <button class="btn btn-warning btn-sm" onclick="stampaLettera(${a.id})">🖨️ Lettera con QR</button>
+                    <button class="btn btn-dark btn-sm" onclick="modificaAccesso(${a.id})">✏️ Consensi</button>
+                    <button class="btn btn-danger btn-sm" onclick="revocaAccesso(${a.id})">⛔ Revoca</button>` : '<small>Consenso e revoca restano registrati.</small>'}</td></tr>`;
+        }).join('');
+    }
+
+    function aggiornaVincoliConsenso() {
+        const o = db.ospiti.find(x => String(x.id) === String(document.getElementById('ac-ospite').value));
+        const nega = !!(o && o.privacy && o.privacy.comunicazione_referenti === false);
+        const s = document.getElementById('ac-stato'), r = document.getElementById('ac-rette'), n = document.getElementById('ac-vincolo');
+        s.disabled = r.disabled = nega;
+        if (nega) { s.checked = r.checked = false; n.style.display = 'block'; n.innerText = "In anagrafica l'ospite ha negato la comunicazione ai referenti: sono consentiti solo i contenuti generali della struttura."; }
+        else n.style.display = 'none';
+    }
+    function nuovoAccesso() {
+        document.getElementById('form-accesso').style.display = 'block';
+        document.getElementById('ac-id').value = '';
+        const f = document.getElementById('f-ospite').value; if (f) document.getElementById('ac-ospite').value = f;
+        document.getElementById('ac-ospite').disabled = false;
+        ['ac-nome', 'ac-note'].forEach(i => document.getElementById(i).value = '');
+        document.getElementById('ac-data').value = isoOggi();
+        document.getElementById('ac-stato').checked = false; document.getElementById('ac-rette').checked = false;
+        document.getElementById('btn-da-anagrafica').style.display = '';
+        aggiornaVincoliConsenso();
+        document.getElementById('ac-nome').focus();
+    }
+    function chiudiForm() { document.getElementById('form-accesso').style.display = 'none'; }
+    function daAnagrafica() {
+        const o = db.ospiti.find(x => String(x.id) === String(document.getElementById('ac-ospite').value));
+        if (!o || !o.familiare || !o.familiare.nome) return alert("In anagrafica non è indicato un familiare di riferimento per questo ospite.");
+        document.getElementById('ac-nome').value = o.familiare.nome;
+        const p = document.getElementById('ac-parentela'); const ok = Array.from(p.options).find(x => x.text.toLowerCase().startsWith(String(o.familiare.parentela || '').toLowerCase().slice(0, 4)));
+        if (ok) p.value = ok.value;
+    }
+    function modificaAccesso(id) {
+        const a = db.accessi.find(x => String(x.id) === String(id)); if (!a) return;
+        document.getElementById('form-accesso').style.display = 'block';
+        document.getElementById('ac-id').value = a.id;
+        document.getElementById('ac-ospite').value = a.ospite_id; document.getElementById('ac-ospite').disabled = true;
+        document.getElementById('ac-nome').value = a.familiare || ''; document.getElementById('ac-parentela').value = a.parentela || 'Altro';
+        document.getElementById('ac-da').value = a.consenso_da || "L'ospite"; document.getElementById('ac-data').value = a.data_consenso || isoOggi();
+        document.getElementById('ac-note').value = a.note || '';
+        aggiornaVincoliConsenso();
+        document.getElementById('ac-stato').checked = !!(a.consensi && a.consensi.stato) && !document.getElementById('ac-stato').disabled;
+        document.getElementById('ac-rette').checked = !!(a.consensi && a.consensi.rette) && !document.getElementById('ac-rette').disabled;
+        document.getElementById('btn-da-anagrafica').style.display = 'none';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    async function salvaAccesso() {
+        const idEdit = document.getElementById('ac-id').value;
+        const ospId = document.getElementById('ac-ospite').value;
+        const nome = document.getElementById('ac-nome').value.trim();
+        const data = document.getElementById('ac-data').value;
+        if (!ospId || !nome || !data) return alert('Compila ospite, nome del familiare e data del consenso.');
+        const ospSel = db.ospiti.find(x => String(x.id) === String(ospId));
+        const negato = !!(ospSel && ospSel.privacy && ospSel.privacy.comunicazione_referenti === false);
+        const consensi = { stato: !negato && document.getElementById('ac-stato').checked, rette: !negato && document.getElementById('ac-rette').checked };
+        const base = idEdit ? db.accessi.find(x => String(x.id) === String(idEdit)) : null;
+        const adesso = new Date().toISOString();
+        const rec = Object.assign({}, base || {}, {
+            id: base ? base.id : nuovoId(), ospite_id: String(ospId), familiare: nome, parentela: document.getElementById('ac-parentela').value,
+            consenso_da: document.getElementById('ac-da').value, data_consenso: data, note: document.getElementById('ac-note').value.trim(),
+            consensi, attivo: true, acquisito_da: nomeOp()
+        });
+        if (!base) {
+            let cod; do { cod = PortaleCore.nuovoCodice(16); } while (db.accessi.some(x => x.codice === cod));
+            rec.codice = cod; rec.creato_il = adesso;
+        } else {
+            const storico = Array.isArray(base.storico) ? base.storico.slice() : [];
+            storico.push({ il: adesso, da: nomeOp(), consensi: base.consensi || {}, data_consenso: base.data_consenso || null });
+            rec.storico = storico;
+        }
+        try {
+            await fbDb.ref('gestionale_db/portale_accessi/' + rec.id).set(JSON.parse(JSON.stringify(rec)));
+            await scriviAudit(base ? 'MODIFICA' : 'INSERIMENTO', ospId, `${base ? 'Modificati i consensi' : 'Creato accesso al portale'} per ${nome} (${rec.parentela}): sintesi giornata ${consensi.stato ? 'sì' : 'no'}, retta ${consensi.rette ? 'sì' : 'no'}; consenso del ${data} (${rec.consenso_da})`);
+            chiudiForm();
+            pubblicaDopo();
+            if (!base) { alert('✅ Accesso creato. Usa “Lettera con QR” per consegnare il link al familiare.'); }
+        } catch (e) { alert('Errore nel salvataggio: ' + (e.message || e)); }
+    }
+    async function revocaAccesso(id) {
+        const a = db.accessi.find(x => String(x.id) === String(id)); if (!a) return;
+        if (!confirm(`Revocare l'accesso di ${a.familiare}?\n\nLa sua pagina smette di funzionare subito. Il consenso e la revoca restano registrati.`)) return;
+        try {
+            await fbDb.ref('gestionale_db/portale_accessi/' + a.id).update({ attivo: false, revocato_il: new Date().toISOString(), revocato_da: nomeOp() });
+            await scriviAudit('MODIFICA', a.ospite_id, `Revocato l'accesso al portale di ${a.familiare}`);
+            await pubblicaOra(true);
+        } catch (e) { alert('Errore: ' + (e.message || e)); }
+    }
+    async function copiaLink(id) {
+        const a = db.accessi.find(x => String(x.id) === String(id)); if (!a) return;
+        const l = linkAccesso(a);
+        try { await navigator.clipboard.writeText(l); alert('Link copiato negli appunti.'); } catch (e) { prompt('Copia il link:', l); }
+    }
+    function qrDataUrl(testo) {
+        return new Promise(res => {
+            if (typeof QRCode === 'undefined') return res(null);
+            try {
+                const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-9999px;top:0;';
+                document.body.appendChild(box);
+                new QRCode(box, { text: testo, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+                setTimeout(() => {
+                    const c = box.querySelector('canvas'); const im = box.querySelector('img');
+                    const u = c ? c.toDataURL('image/png') : (im ? im.src : null);
+                    box.remove(); res(u);
+                }, 150);
+            } catch (e) { res(null); }
+        });
+    }
+    async function stampaLettera(id) {
+        const a = db.accessi.find(x => String(x.id) === String(id)); if (!a) return;
+        const c = db.contenuti.info || {};
+        const link = linkAccesso(a); const qr = await qrDataUrl(link);
+        const w = window.open('', '_blank'); if (!w) return alert('Consenti le finestre popup per stampare la lettera.');
+        const cons = a.consensi || {};
+        w.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Accesso al portale familiari</title>
+        <style>body{font-family:Georgia,serif;margin:40px;color:#111;line-height:1.55} h1{font-size:20px;margin:0} .l{font-size:15px;word-break:break-all;background:#f1f5f9;padding:8px;border-radius:6px}
+        .qr{text-align:center;margin:18px 0} small{color:#444}</style></head><body>
+        <h1>${esc(c.nome_struttura || "Residenza Servita Ponte D'Oro")}</h1><small>${esc(c.indirizzo || 'Via Sardegna 10, Terni')}${c.telefono ? ' · Tel. ' + esc(c.telefono) : ''}</small>
+        <p style="margin-top:28px;">Gentile ${esc(a.familiare)},</p>
+        <p>per restare vicino a ${esc(nomeOspite(a.ospite_id))} anche quando non è possibile venire a trovarlo/a, può consultare la sua pagina personale con le novità della struttura${cons.stato ? ', la sintesi della giornata' : ''}${cons.rette ? ' e la situazione della retta' : ''}.</p>
+        <p>Apra questo indirizzo dal telefono o dal computer, oppure inquadri il codice QR:</p>
+        <p class="l">${esc(link)}</p>
+        ${qr ? `<div class="qr"><img src="${qr}" width="220" height="220" alt="Codice QR"></div>` : ''}
+        <p><b>Il link è personale:</b> la preghiamo di non condividerlo. La pagina è di sola lettura. Se lo smarrisce o non desidera più usarlo ce lo comunichi: lo disattiviamo subito.</p>
+        <p><small>Informazioni sul trattamento dei dati: l'accesso è stato attivato sulla base del consenso del ${esc(fData(a.data_consenso))} (${esc(a.consenso_da || '')}), che può essere revocato in qualsiasi momento.</small></p>
+        <p>Cordiali saluti,<br>La Direzione</p></body></html>`);
+        w.document.close(); setTimeout(() => w.print(), 300);
+        scriviAudit('STAMPA', a.ospite_id, `Stampata la lettera di accesso al portale per ${a.familiare}`);
+    }
+
+    /* ---- contenuti ---- */
+    function renderContenuti() {
+        const c = db.contenuti || {}, i = c.info || {};
+        const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v ?? ''; };
+        set('in-nome', i.nome_struttura || "Residenza Servita Ponte D'Oro"); set('in-tel', i.telefono); set('in-email', i.email); set('in-ind', i.indirizzo || 'Via Sardegna 10, 05100 Terni');
+        set('in-orari', i.orari_visite); set('in-note', i.note_visite); set('in-coord', i.coordinate_pagamento);
+        const m = c.menu || {}; set('mn-titolo', m.titolo);
+        GIORNI.forEach((n, k) => { const g = (m.giorni || {})[k] || {}; set('mn-p' + k, g.pranzo); set('mn-c' + k, g.cena); });
+        const s = c.impostazioni_stato || {};
+        [['st-pasti', 'pasti'], ['st-idr', 'idratazione'], ['st-cura', 'cura'], ['st-att', 'attivita']].forEach(([id, k]) => document.getElementById(id).checked = s[k] !== false);
+        const b = document.getElementById('tab-bacheca');
+        const lista = arr(c.bacheca).sort((x, y) => String(y.data).localeCompare(String(x.data)));
+        b.innerHTML = lista.length ? '<tr><th>Data</th><th>Tipo</th><th>Titolo</th><th>Testo</th><th>Foto</th><th class="no-print"></th></tr>' + lista.map(x =>
+            `<tr><td>${fData(x.data)}</td><td>${x.tipo === 'evento' ? 'Evento' : 'Notizia'}</td><td><b>${esc(x.titolo)}</b></td><td>${esc(x.testo)}</td><td>${x.foto ? `<a href="${esc(x.foto)}" target="_blank" rel="noopener">vedi</a>` : '-'}</td>
+            <td class="no-print"><button class="btn btn-danger btn-sm" onclick="eliminaBacheca(${x.id})">🗑️</button></td></tr>`).join('') : '<tr><td style="padding:12px; color:#64748b;">La bacheca è vuota.</td></tr>';
+    }
+    async function salvaContenuto(percorso, valore, descrizione) {
+        try {
+            await fbDb.ref('gestionale_db/portale_contenuti/' + percorso).set(JSON.parse(JSON.stringify(valore)));
+            await scriviAudit('MODIFICA', null, descrizione);
+            pubblicaDopo();
+        } catch (e) { alert('Errore nel salvataggio: ' + (e.message || e)); return false; }
+        return true;
+    }
+    async function salvaInfo() {
+        const v = { nome_struttura: document.getElementById('in-nome').value.trim(), telefono: document.getElementById('in-tel').value.trim(), email: document.getElementById('in-email').value.trim(),
+            indirizzo: document.getElementById('in-ind').value.trim(), orari_visite: document.getElementById('in-orari').value.trim(), note_visite: document.getElementById('in-note').value.trim(),
+            coordinate_pagamento: document.getElementById('in-coord').value.trim() };
+        if (await salvaContenuto('info', v, 'Aggiornate le informazioni della struttura nel portale familiari')) alert('✅ Informazioni salvate.');
+    }
+    async function salvaMenu() {
+        const giorni = {};
+        GIORNI.forEach((n, k) => { giorni[k] = { pranzo: document.getElementById('mn-p' + k).value.trim(), cena: document.getElementById('mn-c' + k).value.trim() }; });
+        if (await salvaContenuto('menu', { titolo: document.getElementById('mn-titolo').value.trim(), giorni, nomi_giorni: GIORNI }, 'Aggiornato il menù della settimana nel portale familiari')) alert('✅ Menù salvato.');
+    }
+    async function salvaImpostazioniStato() {
+        const v = { pasti: document.getElementById('st-pasti').checked, idratazione: document.getElementById('st-idr').checked, cura: document.getElementById('st-cura').checked, attivita: document.getElementById('st-att').checked };
+        if (await salvaContenuto('impostazioni_stato', v, 'Aggiornate le voci della sintesi della giornata nel portale familiari')) alert('✅ Salvato.');
+    }
+    function riduciFoto(file) {
+        return new Promise((res, rej) => {
+            const img = new Image(); const u = URL.createObjectURL(file);
+            img.onload = () => {
+                const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+                const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                c.toBlob(b => { URL.revokeObjectURL(u); b ? res(b) : rej(new Error('Immagine non valida')); }, 'image/jpeg', 0.8);
+            };
+            img.onerror = () => rej(new Error('Immagine non valida'));
+            img.src = u;
+        });
+    }
+    async function salvaBacheca() {
+        const titolo = document.getElementById('bc-titolo').value.trim(), testo = document.getElementById('bc-testo').value.trim(), data = document.getElementById('bc-data').value;
+        if (!titolo || !testo || !data) return alert('Compila data, titolo e testo.');
+        const f = document.getElementById('bc-foto').files[0];
+        if (f && !document.getElementById('bc-consenso-foto').checked) return alert("Per pubblicare una foto devi confermare il consenso all'uso dell'immagine delle persone riconoscibili.");
+        const btn = document.getElementById('btn-bacheca'); btn.disabled = true; btn.innerText = '⏳ Pubblicazione...';
+        try {
+            let url = null;
+            if (f) {
+                const blob = await riduciFoto(f);
+                const ref = firebase.storage().ref().child(`uploads/portale/${Date.now()}.jpg`);
+                await ref.put(blob, { contentType: 'image/jpeg' });
+                url = await ref.getDownloadURL();
+            }
+            const id = nuovoId();
+            await fbDb.ref('gestionale_db/portale_contenuti/bacheca/' + id).set({ id, tipo: document.getElementById('bc-tipo').value, data, titolo, testo, foto: url, pubblicato: true, autore: nomeOp(), creato_il: new Date().toISOString() });
+            await scriviAudit('INSERIMENTO', null, `Pubblicato in bacheca (portale familiari): ${titolo}${url ? ' con foto' : ''}`);
+            ['bc-titolo', 'bc-testo'].forEach(i => document.getElementById(i).value = ''); document.getElementById('bc-foto').value = ''; document.getElementById('bc-consenso-foto').checked = false;
+            pubblicaDopo();
+        } catch (e) { alert('Errore: ' + (e.message || e)); }
+        btn.disabled = false; btn.innerText = '📌 Pubblica in bacheca';
+    }
+    async function eliminaBacheca(id) {
+        const x = arr(db.contenuti.bacheca).find(b => String(b.id) === String(id)); if (!x) return;
+        if (!confirm(`Togliere dalla bacheca “${x.titolo}”?\n\nUna copia viene conservata nell'archivio delle registrazioni eliminate.`)) return;
+        try {
+            await fbDb.ref('gestionale_db/archivio_eliminati/portale_bacheca_' + id).set({ tabella: 'portale_bacheca', id_originale: id, eliminato_il: new Date().toISOString(), eliminato_da: nomeOp(), contenuto: x });
+            await fbDb.ref('gestionale_db/portale_contenuti/bacheca/' + id).remove();
+            await scriviAudit('CANCELLAZIONE', null, `Tolto dalla bacheca del portale familiari: ${x.titolo}`);
+            pubblicaDopo();
+        } catch (e) { alert('Errore: ' + (e.message || e)); }
+    }
+
+    /* ---- messaggi ---- */
+    function renderMessaggi() {
+        const t = document.getElementById('tab-messaggi'); if (!t) return;
+        const lista = db.messaggi.slice().sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 15);
+        t.innerHTML = lista.length ? '<tr><th>Data</th><th>Destinatari</th><th>Messaggio</th><th>Inviato da</th><th class="no-print"></th></tr>' + lista.map(m =>
+            `<tr><td>${fData(m.data)}</td><td>${m.ospite_id === 'tutti' || !m.ospite_id ? 'Tutti' : esc(nomeOspite(m.ospite_id))}</td><td>${esc(m.testo)}</td><td>${esc(m.autore || '')}</td>
+            <td class="no-print"><button class="btn btn-danger btn-sm" onclick="eliminaMessaggio(${m.id})">🗑️</button></td></tr>`).join('') : '<tr><td style="padding:12px; color:#64748b;">Nessun messaggio.</td></tr>';
+    }
+    async function salvaMessaggio() {
+        const testo = document.getElementById('ms-testo').value.trim(); if (!testo) return alert('Scrivi il messaggio.');
+        const dest = document.getElementById('ms-dest').value;
+        const id = nuovoId();
+        try {
+            await fbDb.ref('gestionale_db/portale_messaggi/' + id).set({ id, data: isoOggi(), ospite_id: dest, testo, autore: nomeOp(), creato_il: new Date().toISOString() });
+            await scriviAudit('INSERIMENTO', dest === 'tutti' ? null : dest, `Messaggio ai familiari (${dest === 'tutti' ? 'tutti' : nomeOspite(dest)})`);
+            document.getElementById('ms-testo').value = '';
+            pubblicaDopo();
+        } catch (e) { alert('Errore: ' + (e.message || e)); }
+    }
+    async function eliminaMessaggio(id) {
+        const m = db.messaggi.find(x => String(x.id) === String(id)); if (!m) return;
+        if (!confirm('Togliere questo messaggio dalla pagina dei familiari?')) return;
+        try {
+            await fbDb.ref('gestionale_db/archivio_eliminati/portale_messaggi_' + id).set({ tabella: 'portale_messaggi', id_originale: id, eliminato_il: new Date().toISOString(), eliminato_da: nomeOp(), contenuto: m });
+            await fbDb.ref('gestionale_db/portale_messaggi/' + id).remove();
+            await scriviAudit('CANCELLAZIONE', null, 'Tolto un messaggio dal portale familiari');
+            pubblicaDopo();
+        } catch (e) { alert('Errore: ' + (e.message || e)); }
+    }
+
+    /* ---- aspetto stagionale ---- */
+    function anteprima(id) { TemaStagionale.applica(id, { radice: document.getElementById('anteprima'), senzaParticelle: true }); }
+    function renderTema() {
+        const cfg = (db.contenuti && db.contenuti.tema) || { modalita: 'auto' };
+        if (document.activeElement && document.activeElement.name !== 'tm-mod') {
+            document.getElementById('tm-' + ({ auto: 'auto', manuale: 'man', spento: 'off' }[cfg.modalita] || 'auto')).checked = true;
+            if (cfg.tema && TemaStagionale.TEMI[cfg.tema]) document.getElementById('tm-tema').value = cfg.tema;
+        }
+        if (document.activeElement && document.activeElement.id !== 'tm-comp') document.getElementById('tm-comp').checked = cfg.compleanni !== false;
+        const oggi = TemaStagionale.auto(new Date());
+        const cal = TemaStagionale.calendario(new Date().getFullYear());
+        document.getElementById('tm-calendario').innerHTML = cal.map(p => `<div class="periodo ${p.tema === oggi ? 'attivo' : ''}">
+            <span><b>${esc(TemaStagionale.TEMI[p.tema].emoji[0] + ' ' + TemaStagionale.TEMI[p.tema].nome)}</b><br><small>${esc(p.nota)}</small></span>
+            <button class="btn btn-outline btn-sm" onclick="anteprima('${p.tema}')">Anteprima</button></div>`).join('');
+        const attivo = cfg.modalita === 'spento' ? 'standard' : (cfg.modalita === 'manuale' && TemaStagionale.TEMI[cfg.tema] ? cfg.tema : oggi);
+        document.getElementById('tm-oggi').innerText = `Oggi i familiari vedono: ${TemaStagionale.TEMI[attivo].nome}${cfg.modalita === 'auto' || !cfg.modalita ? ' (automatico)' : ''}.`;
+        anteprima(attivo);
+    }
+    async function salvaTema() {
+        const mod = (document.querySelector('input[name="tm-mod"]:checked') || {}).value || 'auto';
+        const v = { modalita: mod, compleanni: document.getElementById('tm-comp').checked }; if (mod === 'manuale') v.tema = document.getElementById('tm-tema').value;
+        if (await salvaContenuto('tema', v, `Impostato l'aspetto stagionale del portale: ${mod}${v.tema ? ' (' + v.tema + ')' : ''}`)) alert('✅ Salvato. La nuova impostazione sarà visibile ai familiari entro pochi istanti.');
+    }
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

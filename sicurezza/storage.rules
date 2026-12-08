@@ -1,0 +1,12 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Documenti, firme e foto: caricamento e lettura solo per il personale con account personale.
+    // (I link di scaricamento già generati continuano a funzionare perché contengono un token: per questo
+    //  la bacheca del portale familiari può mostrare le foto senza dare accesso alla cartella.)
+    match /{allPaths=**} {
+      allow read, write: if request.auth != null
+                         && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+  }
+}

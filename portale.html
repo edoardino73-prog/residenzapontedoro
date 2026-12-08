@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Novità dalla Residenza Ponte D'Oro</title>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="tema_stagionale.js"></script>
+
+    <style>
+        :root { --t-primario:#0f766e; --t-scuro:#115e59; --t-accento:#b45309; --t-sfondo:#f4f6f9; --t-card:#ffffff; --t-soft:#e6f4f2; --t-testo:#1e293b; --t-tenue:#475569; --t-bordo:#cbd5e1; --t-h1:#0f766e; --t-h2:#115e59; }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 18px; line-height: 1.6; background: var(--t-sfondo); color: var(--t-testo); }
+        header { background: linear-gradient(135deg, var(--t-primario), var(--t-scuro)); color: #fff; padding: 22px 18px 20px; text-align: center; position: relative; z-index: 1; }
+        header h1 { margin: 6px 0 2px; font-size: 26px; line-height: 1.25; }
+        header p { margin: 0; font-size: 16px; }
+        main { max-width: 760px; margin: 0 auto; padding: 16px; position: relative; z-index: 1; }
+        .card { background: var(--t-card); border: 1px solid var(--t-bordo); border-radius: 14px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+        .card h2 { margin: 0 0 10px; font-size: 21px; color: var(--t-h1); }
+        .card h3 { margin: 14px 0 4px; font-size: 18px; color: var(--t-h2); }
+        .soft { background: var(--t-soft); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+        .tenue { color: var(--t-tenue); font-size: 15px; }
+        ul { margin: 6px 0; padding-left: 22px; } li { margin: 3px 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 16px; }
+        th, td { padding: 8px 6px; border-bottom: 1px solid var(--t-bordo); text-align: left; } td.n, th.n { text-align: right; white-space: nowrap; }
+        tr.oggi td { background: var(--t-soft); font-weight: 700; }
+        a { color: var(--t-primario); font-weight: 600; }
+        a.btn { display: inline-block; background: var(--t-accento); color: #fff; text-decoration: none; border-radius: 10px; padding: 12px 18px; margin: 4px 6px 4px 0; }
+        img.foto { max-width: 100%; height: auto; border-radius: 10px; margin-top: 8px; }
+        .galleria { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-top: 8px; }
+        .galleria button { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; }
+        .galleria img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+        #lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.88); z-index: 50; display: none; align-items: center; justify-content: center; padding: 12px; cursor: zoom-out; }
+        #lightbox img { max-width: 100%; max-height: 100%; border-radius: 8px; }
+        .festa { text-align: center; background: var(--t-soft); border: 2px solid var(--t-primario); }
+        .festa .grande { font-size: 40px; line-height: 1.2; }
+        .avviso { background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; border-radius: 10px; padding: 10px 12px; margin-bottom: 16px; font-size: 15px; }
+        .centro { text-align: center; padding: 40px 16px; }
+        footer { text-align: center; padding: 8px 16px 40px; font-size: 14px; color: var(--t-tenue); position: relative; z-index: 1; }
+        .saldo { font-size: 26px; font-weight: 800; }
+        @media (max-width: 480px) { body { font-size: 17px; } header h1 { font-size: 23px; } }
+    </style>
+</head>
+<body>
+    <header>
+        <div data-tema-fascia></div>
+        <h1 id="titolo">Residenza Ponte D'Oro</h1>
+        <p id="sottotitolo"></p>
+        <div data-tema-saluto style="margin-top:6px;"></div>
+    </header>
+    <main id="contenuto"><div class="centro">Caricamento...</div></main>
+    <footer id="piede"></footer>
+    <div id="lightbox" role="dialog" aria-label="Foto ingrandita" onclick="this.style.display='none'"><img alt=""></div>
+
+<script>
+    const cfg = {
+        apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA",
+        authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+        databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app",
+        projectId: "residenza-ponte-d-oro",
+        storageBucket: "residenza-ponte-d-oro.firebasestorage.app",
+        messagingSenderId: "646708586773",
+        appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+    };
+    // Istanza separata: non interferisce con eventuali accessi del personale nello stesso browser
+    const app = firebase.initializeApp(cfg, 'portale-familiari');
+    const el = document.getElementById('contenuto');
+    const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const pad = (n) => String(n).padStart(2, '0');
+    const isoOggi = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+    function etichettaGiorno(iso) {
+        const oggi = isoOggi();
+        const ieri = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; })();
+        const p = iso.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2]);
+        const base = `${GIORNI[d.getDay()]} ${pad(p[2])}/${pad(p[1])}`;
+        return iso === oggi ? 'Oggi (' + base + ')' : iso === ieri ? 'Ieri (' + base + ')' : base.charAt(0).toUpperCase() + base.slice(1);
+    }
+    const fData = (iso) => { if (!iso) return ''; const p = String(iso).slice(0, 10).split('-'); return `${p[2]}/${p[1]}/${p[0]}`; };
+    const euro = (n) => (Number(n) || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+    const urlSicuro = (u) => /^https:\/\//.test(String(u || '')) ? u : null;
+
+    function nonValido(struttura) {
+        document.getElementById('titolo').innerText = "Residenza Ponte D'Oro";
+        el.innerHTML = `<div class="card centro"><h2>Questo link non è attivo</h2>
+            <p>Il link potrebbe essere stato digitato in modo incompleto oppure l'accesso è stato disattivato.</p>
+            <p>Per ricevere un nuovo link contatti la struttura${struttura && struttura.telefono ? ` al <a href="tel:${esc(String(struttura.telefono).replace(/[^+\d]/g, ''))}">${esc(struttura.telefono)}</a>` : ''}.</p></div>`;
+    }
+
+    let festa = false;
+    function ingrandisci(b) { const l = document.getElementById('lightbox'); l.querySelector('img').src = b.dataset.src; l.style.display = 'flex'; }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('lightbox').style.display = 'none'; });
+    function disegna(p) {
+        const nome = p.ospite && p.ospite.nome ? p.ospite.nome : '';
+        document.title = `Novità su ${nome} - ${p.info.nome_struttura}`;
+        document.getElementById('titolo').innerText = nome ? `Novità su ${nome}` : 'Novità dalla struttura';
+        document.getElementById('sottotitolo').innerText = `${p.info.nome_struttura}${p.familiare && p.familiare.nome ? ' · Ciao ' + p.familiare.nome.split(' ')[0] : ''}`;
+        let h = '';
+        const eta = Date.now() - new Date(p.aggiornato_il).getTime();
+        if (eta > 36 * 3600 * 1000) h += `<div class="avviso">Ultimo aggiornamento: ${new Date(p.aggiornato_il).toLocaleString('it-IT')}. Le informazioni potrebbero non essere aggiornate: per notizie recenti contatti la struttura.</div>`;
+
+        if ((p.messaggi || []).length) {
+            h += `<section class="card"><h2>✉️ Messaggi dalla struttura</h2>${p.messaggi.map(m => `<div class="soft"><span class="tenue">${fData(m.data)}</span><br>${esc(m.testo)}</div>`).join('')}</section>`;
+        }
+        if (p.consensi && p.consensi.stato && p.stato) {
+            const g = p.stato.giorni || [];
+            h += `<section class="card"><h2>🌤️ La giornata di ${esc(nome)}</h2>` + (g.length
+                ? g.map(x => `<h3>${esc(etichettaGiorno(x.data))}</h3><ul>${x.righe.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`).join('')
+                : '<p class="tenue">Non ci sono ancora annotazioni per questi giorni.</p>') +
+                '<p class="tenue">Sintesi di vita quotidiana scritta dal personale; per qualsiasi domanda sulla salute si rivolga direttamente al referente della struttura.</p></section>';
+        }
+        if (festa) {
+            const an = p.compleanno && p.compleanno.anni;
+            h = `<section class="card festa"><div class="grande" aria-hidden="true">🎂🎈🎉</div><h2 style="margin:6px 0;">Oggi è il compleanno di ${esc(nome)}!</h2>
+                <p style="margin:4px 0;">${an ? `${esc(nome)} compie <b>${esc(an)} anni</b>. ` : ''}Tanti auguri da tutta la ${esc(p.info.nome_struttura)}!</p></section>` + h;
+        }
+        const gal = p.galleria || [];
+        if (gal.length) {
+            const gruppi = {};
+            gal.forEach(g => { const k = g.data + '|' + g.titolo; (gruppi[k] = gruppi[k] || { data: g.data, titolo: g.titolo, foto: [] }).foto.push(g); });
+            h += `<section class="card"><h2>📷 Le attività di questi giorni</h2>` + Object.values(gruppi).sort((a, b) => String(b.data).localeCompare(String(a.data))).map(gr =>
+                `<h3>${esc(gr.titolo)} <span class="tenue">· ${fData(gr.data)}</span></h3><div class="galleria">${gr.foto.map(f => { const u = urlSicuro(f.foto); return u ? `<button type="button" onclick="ingrandisci(this)" data-src="${esc(u)}" aria-label="Ingrandisci la foto: ${esc(gr.titolo)}"><img src="${esc(u)}" alt="Foto: ${esc(gr.titolo)}" loading="lazy"></button>` : ''; }).join('')}</div>`).join('') + '</section>';
+        }
+        const bach = p.bacheca || [];
+        h += `<section class="card"><h2>📌 In bacheca</h2>` + (bach.length ? bach.map(b => {
+            const f = urlSicuro(b.foto);
+            return `<div class="soft"><b>${b.tipo === 'evento' ? '🗓️ ' : ''}${esc(b.titolo)}</b> <span class="tenue">· ${fData(b.data)}</span><br>${esc(b.testo)}${f ? `<br><img class="foto" src="${esc(f)}" alt="Foto: ${esc(b.titolo)}" loading="lazy">` : ''}</div>`;
+        }).join('') : '<p class="tenue">Nessuna novità per ora.</p>') + '</section>';
+
+        const m = p.menu;
+        if (m && m.giorni) {
+            const oggiIdx = (new Date().getDay() + 6) % 7;
+            const nomi = m.nomi_giorni || ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+            const righe = nomi.map((n, i) => { const g = m.giorni[i] || {}; return (g.pranzo || g.cena) ? `<tr class="${i === oggiIdx ? 'oggi' : ''}"><td>${esc(n)}</td><td>${esc(g.pranzo || '')}</td><td>${esc(g.cena || '')}</td></tr>` : ''; }).join('');
+            if (righe) h += `<section class="card"><h2>🍽️ Menù della settimana</h2>${m.titolo ? `<p class="tenue">${esc(m.titolo)}</p>` : ''}<div style="overflow-x:auto;"><table><tr><th></th><th>Pranzo</th><th>Cena</th></tr>${righe}</table></div></section>`;
+        }
+
+        const i = p.info;
+        h += `<section class="card"><h2>👋 Venire a trovarci</h2>
+            ${i.orari_visite ? `<p><b>Orari di visita:</b> ${esc(i.orari_visite)}</p>` : ''}
+            ${i.note_visite ? `<p>${esc(i.note_visite)}</p>` : ''}
+            ${i.indirizzo ? `<p class="tenue">${esc(i.indirizzo)}</p>` : ''}
+            <p>${i.telefono ? `<a class="btn" href="tel:${esc(String(i.telefono).replace(/[^+\d]/g, ''))}">📞 Chiama ${esc(i.telefono)}</a>` : ''}${i.email ? `<a class="btn" href="mailto:${esc(i.email)}">✉️ Scrivi</a>` : ''}</p></section>`;
+
+        if (p.consensi && p.consensi.rette && p.rette) {
+            const r = p.rette;
+            h += `<section class="card"><h2>💶 Retta</h2>
+                <p>${r.saldo > 0.004 ? `Importo da regolarizzare: <span class="saldo">${euro(r.saldo)}</span>${r.scaduto ? '<br><span class="tenue">Comprende importi con scadenza già trascorsa.</span>' : ''}` : '<b>Nessun importo da regolarizzare.</b>'}</p>
+                ${(r.mesi || []).length ? `<div style="overflow-x:auto;"><table><tr><th>Mese</th><th class="n">Addebitato</th><th class="n">Pagato</th></tr>${r.mesi.map(x => `<tr><td>${esc(String(x.mese).split('-').reverse().join('/'))}</td><td class="n">${euro(x.addebitato)}</td><td class="n">${euro(x.incassato)}</td></tr>`).join('')}</table></div>` : ''}
+                ${r.coordinate ? `<h3>Come pagare</h3><p style="white-space:pre-line;">${esc(r.coordinate)}</p>` : ''}
+                <p class="tenue">Per verifiche o chiarimenti contatti l'amministrazione della struttura.</p></section>`;
+        }
+        el.innerHTML = h;
+        document.getElementById('piede').innerHTML = `Pagina aggiornata il ${new Date(p.aggiornato_il).toLocaleString('it-IT')}.<br>Pagina personale in sola lettura: non condividere il link.`;
+    }
+
+    async function avvia() {
+        const codice = new URLSearchParams(location.search).get('c') || '';
+        let tema = null, struttura = null;
+        try {
+            await app.auth().signInAnonymously();
+            const db = app.database();
+            const pubb = (await db.ref('portale_pubblico').once('value').catch(() => null));
+            const pv = pubb && pubb.val();
+            tema = pv && pv.tema; struttura = pv && pv.struttura;
+            TemaStagionale.carica(tema);
+            if (!/^[A-Za-z0-9]{10,64}$/.test(codice)) return nonValido(struttura);
+            const snap = await db.ref('portale/' + codice).once('value');
+            const p = snap.val();
+            if (!p || !p.info) return nonValido(struttura);
+            // Giorno del compleanno: layout di festa (si può spegnere dal gestionale; ?tema=compleanno per l'anteprima)
+            const anteprima = new URLSearchParams(location.search).get('tema') === 'compleanno';
+            festa = anteprima || (!(tema && tema.compleanni === false) && !!p.compleanno && p.compleanno.data === isoOggi());
+            if (festa) {
+                TemaStagionale.applica('compleanno');
+                const sal = document.querySelector('[data-tema-saluto]'); const n = p.ospite && p.ospite.nome;
+                if (sal) { sal.textContent = n ? `Tanti auguri, ${n}!` : 'Tanti auguri!'; sal.style.display = ''; }
+            }
+            disegna(p);
+        } catch (e) {
+            TemaStagionale.carica(tema);
+            el.innerHTML = '<div class="card centro"><h2>Servizio momentaneamente non disponibile</h2><p>Riprovi tra qualche minuto. Se il problema continua contatti la struttura.</p></div>';
+        }
+    }
+    avvia();
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>

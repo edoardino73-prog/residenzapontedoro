@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ponte D'Oro">
+    <link rel="apple-touch-icon" href="icone/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icone/icona-192.png">
+    <script src="pwa.js" defer></script>
+    <script src="desktop_embed.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Svuota database - Residenza Ponte D'Oro</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+<script src="auth_gate.js"></script>
+<style>
+ :root{--ko:#b91c1c;--ok:#15803d;--bordo:#cbd5e1}
+ *{box-sizing:border-box} body{margin:0;background:#f1f5f9;color:#1e293b;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;font-size:15px}
+ .wrap{max-width:980px;margin:0 auto;padding:18px}
+ .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+ h1{margin:0;font-size:21px;color:#7f1d1d}
+ .btn{min-height:42px;padding:0 16px;border-radius:8px;border:1px solid var(--bordo);background:#fff;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;text-decoration:none;color:#0f172a;display:inline-flex;align-items:center}
+ .btn.ko{background:var(--ko);border-color:#7f1d1d;color:#fff} .btn.pri{background:#0369a1;border-color:#075985;color:#fff} .btn:disabled{opacity:.45;cursor:not-allowed}
+ .box{background:#fff;border:1px solid var(--bordo);border-radius:12px;padding:16px;margin-bottom:14px}
+ .box h2{margin:0 0 6px;font-size:17px}
+ .avviso{background:#fef2f2;border:2px solid #fca5a5;color:#7f1d1d;border-radius:12px;padding:14px;margin-bottom:14px}
+ table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+ th{font-size:12px;color:#64748b;text-transform:uppercase} td.n{text-align:right;white-space:nowrap}
+ .in{min-height:42px;padding:6px 10px;border:1px solid var(--bordo);border-radius:8px;font-size:15px;font-family:inherit;width:100%;max-width:340px}
+ .muted{color:#64748b;font-size:13px} .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+ .chip.k{background:#dcfce7;color:#166534}.chip.g{background:#e2e8f0;color:#475569}.chip.r{background:#fee2e2;color:#991b1b}
+ #log div{padding:3px 0;font-size:14px}
+ .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><h1>🧹 Svuota il database prima della consegna</h1><a class="btn" href="index.html">← Torna al gestionale</a></div>
+
+ <div id="negato" class="avviso hidden"><b>🔒 Accesso riservato</b><br>Questa pagina è riservata ad Amministrazione e Proprietà. Accedi dal gestionale con un profilo abilitato e riapri la pagina.</div>
+
+ <div id="corpo" class="hidden">
+  <div class="avviso"><b>⚠️ Operazione irreversibile.</b> I dati cancellati non si possono recuperare, se non dalla copia di sicurezza che scarichi al passo 1. Gli accessi del personale (operatori e account) <b>non vengono mai cancellati</b>, così potrai continuare ad entrare.</div>
+
+  <div class="box"><h2>1. Copia di sicurezza</h2>
+   <p class="muted" style="margin:0 0 10px;">File con tutti i dati del gestionale (ospiti, cartelle, rette, fatture, portale…). Contiene dati personali e sanitari: conservalo in un posto sicuro. Non comprende i file caricati (foto, firme, documenti) né i registri HACCP.</p>
+   <button class="btn pri" id="btnCopia" onclick="scaricaCopia()">⬇️ Scarica la copia di sicurezza</button> <span id="statoCopia" class="muted"></span></div>
+
+  <div class="box"><h2>2. Cosa cancellare</h2>
+   <p class="muted" style="margin:0 0 8px;">Le voci preselezionate sono i dati di lavoro. Impostazioni, camere e dati fiscali restano, a meno che tu non li selezioni.</p>
+   <table><thead><tr><th></th><th>Dati</th><th class="n">Elementi</th></tr></thead><tbody id="tbGruppi"></tbody></table>
+   <p class="muted" style="margin-top:10px;"><b>Mai cancellati da qui:</b> operatori, account di accesso, nomine privacy del personale. <b>Non cancellabili dall'app per sicurezza:</b> registro delle operazioni (audit) e archivio delle registrazioni eliminate: <span id="nAudit"></span>. Se vuoi azzerarli, usa la console Firebase (Realtime Database › nodo <code>audit_logs</code> / <code>archivio_eliminati</code> › elimina).</p></div>
+
+  <div class="box"><h2>3. Conferma</h2>
+   <label class="muted" for="conf_parola">Scrivi <b>SVUOTA</b> per confermare</label><br><input class="in" id="conf_parola" autocomplete="off" oninput="verifica()"><br>
+   <label class="muted" for="conf_pw" style="display:inline-block;margin-top:10px;">Inserisci la tua password di accesso</label><br><input class="in" id="conf_pw" type="password" autocomplete="current-password" oninput="verifica()">
+   <p style="margin:14px 0 0;"><button class="btn ko" id="btnSvuota" onclick="svuota()" disabled>🗑️ Svuota ora i dati selezionati</button></p>
+   <p class="muted" id="motivoBlocco" style="margin:6px 0 0;"></p></div>
+
+  <div class="box hidden" id="boxEsito"><h2>Esito</h2><div id="log"></div></div>
+ </div>
+</div>
+
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyD2a7aK5Ze4mFF7ku4eFiz4or1pImHXoiA", authDomain: "residenza-ponte-d-oro.firebaseapp.com",
+  databaseURL: "https://residenza-ponte-d-oro-default-rtdb.europe-west1.firebasedatabase.app", projectId: "residenza-ponte-d-oro",
+  storageBucket: "residenza-ponte-d-oro.firebasestorage.app", messagingSenderId: "646708586773", appId: "1:646708586773:web:a9d1956abdf72ace4ba11c"
+});
+const fbDb = firebase.database();
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function operatore() { try { const o = JSON.parse(localStorage.getItem('ponte_doro_logged_op') || sessionStorage.getItem('ponte_doro_desktop_op') || 'null'); return o ? { id: String(o.id), nome: `${o.nome || ''} ${o.cognome || ''}`.trim(), incarico: o.incarico || '' } : null; } catch (e) { return null; } }
+const abilitato = () => { const o = operatore(); return !!o && ((window.AuthCore && AuthCore.eAdmin ? AuthCore.eAdmin() : false) || /amministra|propriet|titolare/i.test(o.incarico)); };
+
+/* ---- gruppi di dati ---- */
+const GRUPPI = [
+  { id: 'ospiti', titolo: 'Ospiti e anagrafica', dett: 'schede ospiti, autosufficienza', percorsi: ['ospiti', 'autosufficienza'], on: true },
+  { id: 'assist', titolo: 'Cartella e assistenza', dett: 'diario, terapie, somministrazioni, parametri vitali, consegne, BINA/PAI, infortuni, uscite, trasporti, attività, guardaroba, turni', percorsi: ['diario', 'terapie', 'somministrazioni', 'parametri', 'consegne', 'consegne_argomento', 'bina', 'pai', 'infortuni', 'uscite', 'trasporti', 'attivita', 'guardaroba', 'turni'], on: true },
+  { id: 'docs', titolo: 'Condizioni di ingresso e documenti', dett: 'contratti compilati e firmati, documenti della struttura', percorsi: ['condizioni_ingresso', 'documenti_struttura'], on: true },
+  { id: 'rette', titolo: 'Rette, incassi, solleciti', dett: 'importi, pagatori, movimenti', percorsi: ['rette', 'rette_addebiti', 'rette_incassi', 'rette_solleciti'], on: true },
+  { id: 'fatture', titolo: 'Fatture emesse', dett: 'registro delle fatture elettroniche', percorsi: ['rette_fatture'], on: true },
+  { id: 'contatori', titolo: 'Numerazione delle fatture', dett: 'azzera il contatore (la prossima fattura sarà la n. 1): solo se non hai già emesso fatture vere', percorsi: ['rette_fatturazione/contatori'], on: false },
+  { id: 'posti', titolo: 'Posti letto: assegnazioni, prenotazioni, storico', dett: 'le camere restano', percorsi: ['posti_letto/occupazioni', 'posti_letto/prenotazioni', 'posti_letto/storico'], on: true },
+  { id: 'camere', titolo: 'Camere e letti (configurazione)', dett: 'elenco delle camere e dei letti', percorsi: ['posti_letto/camere'], on: false },
+  { id: 'portale', titolo: 'Portale familiari', dett: 'accessi dei familiari, bacheca, foto, messaggi, pagine pubblicate', percorsi: ['portale_accessi', 'portale_contenuti', 'portale_messaggi'], radice: ['portale'], on: true },
+  { id: 'quest', titolo: 'Questionari di soddisfazione', dett: 'risposte raccolte', percorsi: ['surveys'], on: true },
+  { id: 'conf', titolo: 'Impostazioni e dati fiscali', dett: 'capienza, parametri, scadenza rette, dati fiscali della struttura', percorsi: ['configurazione_capienza', 'configurazione_oss', 'parametri_conformita', 'rette_fatturazione'], on: false },
+  { id: 'storage', titolo: 'File caricati (foto, firme, documenti)', dett: 'tutto il contenuto dell\'archivio dei file. Non incluso nella copia di sicurezza', speciale: 'storage', on: false },
+  { id: 'haccp', titolo: 'Registri HACCP e scadenze di sicurezza', dett: 'temperature, merci, tracciabilità, derattizzazione, scadenze. Non incluso nella copia di sicurezza', speciale: 'haccp', on: false }
+];
+const COLLEZIONI_HACCP = ['haccp_registri', 'haccp_merci', 'haccp_tracciabilita', 'haccp_pest_control', 'sicurezza_scadenze'];
+let radice = {}, portaleRadice = null, copiaFatta = false;
+
+const valoreA = (obj, percorso) => percorso.split('/').reduce((n, k) => (n && typeof n === 'object') ? n[k] : undefined, obj);
+const contaDi = (v) => v == null ? 0 : (typeof v === 'object' ? Object.keys(v).length : 1);
+function contaGruppo(g) {
+  if (g.speciale) return null;
+  let n = g.percorsi.reduce((s, p) => s + contaDi(valoreA(radice, p)), 0);
+  (g.radice || []).forEach(() => { n += contaDi(portaleRadice); });
+  return n;
+}
+
+async function carica() {
+  const [a, b] = await Promise.all([fbDb.ref('gestionale_db').once('value'), fbDb.ref('portale').once('value').catch(() => null)]);
+  radice = a.val() || {}; portaleRadice = b ? b.val() : null;
+  $('tbGruppi').innerHTML = GRUPPI.map(g => { const n = contaGruppo(g);
+    return `<tr><td><input type="checkbox" id="g_${g.id}" ${g.on ? 'checked' : ''} onchange="verifica()"></td><td><label for="g_${g.id}"><b>${esc(g.titolo)}</b></label><br><span class="muted">${esc(g.dett)}</span></td><td class="n">${n === null ? '<span class="chip g">non conteggiato</span>' : (n ? `<span class="chip r">${n}</span>` : '<span class="chip k">vuoto</span>')}</td></tr>`; }).join('');
+  $('nAudit').textContent = `${contaDi(radice.audit_logs)} operazioni registrate, ${contaDi(radice.archivio_eliminati)} registrazioni eliminate`;
+  verifica();
+}
+
+function percorsiScelti() {
+  const sel = GRUPPI.filter(g => $('g_' + g.id) && $('g_' + g.id).checked);
+  let p = [].concat(...sel.map(g => g.percorsi || []));
+  p = [...new Set(p)].filter(x => !p.some(y => y !== x && x.startsWith(y + '/')));   // niente percorsi sovrapposti
+  return { gruppi: sel, percorsi: p, portale: sel.some(g => (g.radice || []).includes('portale')), storage: sel.some(g => g.speciale === 'storage'), haccp: sel.some(g => g.speciale === 'haccp') };
+}
+
+function verifica() {
+  const s = percorsiScelti(); let motivo = '';
+  if (!copiaFatta) motivo = 'Scarica prima la copia di sicurezza (passo 1).';
+  else if (!s.gruppi.length) motivo = 'Seleziona almeno una voce da cancellare.';
+  else if ($('conf_parola').value.trim() !== 'SVUOTA') motivo = 'Scrivi SVUOTA per confermare.';
+  else if (!$('conf_pw').value) motivo = 'Inserisci la tua password.';
+  $('btnSvuota').disabled = !!motivo; $('motivoBlocco').textContent = motivo;
+}
+
+/* ---- copia di sicurezza ---- */
+async function scaricaCopia() {
+  try {
+    const a = await fbDb.ref('gestionale_db').once('value'); const b = await fbDb.ref('portale').once('value').catch(() => null);
+    const dati = { generato_il: new Date().toISOString(), generato_da: (operatore() || {}).nome || '', gestionale_db: a.val() || {}, portale: b ? b.val() : null };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(dati)], { type: 'application/json' }));
+    const l = document.createElement('a'); l.href = url; l.download = `copia_gestionale_${new Date().toISOString().slice(0, 10)}.json`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+    copiaFatta = true; $('statoCopia').innerHTML = '<span class="chip k">✔ copia scaricata</span> controlla che il file sia nella cartella Download'; verifica();
+  } catch (e) { alert('Copia non riuscita: ' + (e.message || e)); }
+}
+
+/* ---- audit ---- */
+function audit(tipo, dettaglio) {
+  const o = operatore() || {}; const id = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+  return fbDb.ref('gestionale_db/audit_logs/' + id).set({ id, timestamp: new Date().toISOString(), operatore_id: o.id || 'N/D', operatore_nome: o.nome || 'Amministrazione', ospite_id: '-', ospite_nome: 'Generale / Struttura', tipo_operazione: tipo, modulo: 'SISTEMA', dettaglio }).catch(() => { });
+}
+const riga = (t, cls) => { const d = document.createElement('div'); d.innerHTML = t; if (cls) d.style.color = cls; $('log').appendChild(d); };
+
+async function svuotaStorage(ref) {
+  const r = await ref.listAll(); let n = 0;
+  for (const it of r.items) { await it.delete(); n++; }
+  for (const p of r.prefixes) n += await svuotaStorage(p);
+  return n;
+}
+async function svuotaCollezione(nome) {
+  const db = firebase.firestore(); let tot = 0;
+  for (;;) {
+    const snap = await db.collection(nome).limit(400).get(); if (snap.empty) break;
+    const batch = db.batch(); snap.docs.forEach(d => batch.delete(d.ref)); await batch.commit(); tot += snap.size; if (snap.size < 400) break;
+  }
+  return tot;
+}
+
+async function svuota() {
+  const s = percorsiScelti(); if (!copiaFatta || !s.gruppi.length) return;
+  const elenco = s.gruppi.map(g => '• ' + g.titolo).join('\n');
+  if (!confirm('Stai per cancellare in modo DEFINITIVO:\n\n' + elenco + '\n\nConfermi?')) return;
+  const utente = firebase.auth().currentUser;
+  try {
+    if (!utente || !utente.email || !firebase.auth.EmailAuthProvider) throw new Error('Sessione non valida: accedi di nuovo.');
+    await utente.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(utente.email, $('conf_pw').value));
+  } catch (e) { return alert('Password non corretta o sessione scaduta: ' + (e.code || e.message || e)); }
+  $('btnSvuota').disabled = true; $('boxEsito').classList.remove('hidden'); $('log').innerHTML = '';
+  await audit('SVUOTAMENTO DATABASE', 'Avviato lo svuotamento: ' + s.gruppi.map(g => g.titolo).join('; '));
+  let errori = 0;
+  if (s.percorsi.length) {
+    try { const upd = {}; s.percorsi.forEach(p => { upd[p] = null; }); await fbDb.ref('gestionale_db').update(upd); riga('✅ Database: dati selezionati cancellati.'); }
+    catch (e) { errori++; riga('❌ Database: ' + esc(e.message || e) + '. Nulla è stato cancellato dal database (l\'operazione è tutta o niente). Se l\'errore è «permission denied», ripubblica le regole aggiornate.', '#b91c1c'); }
+  }
+  if (s.portale) { try { await fbDb.ref('portale').remove(); riga('✅ Pagine pubblicate del portale cancellate.'); } catch (e) { errori++; riga('❌ Portale: ' + esc(e.message || e), '#b91c1c'); } }
+  if (s.storage) { try { const n = await svuotaStorage(firebase.storage().ref()); riga(`✅ File caricati: ${n} cancellati.`); } catch (e) { errori++; riga('❌ File caricati: ' + esc(e.message || e), '#b91c1c'); } }
+  if (s.haccp) { for (const c of COLLEZIONI_HACCP) { try { const n = await svuotaCollezione(c); riga(`✅ ${c}: ${n} registrazioni cancellate.`); } catch (e) { errori++; riga(`❌ ${c}: ` + esc(e.message || e), '#b91c1c'); } } }
+  await audit('SVUOTAMENTO DATABASE', errori ? `Concluso con ${errori} errori` : 'Concluso senza errori');
+  riga(errori ? `<b>Concluso con ${errori} errori.</b> Correggi e ripeti solo le voci non riuscite.` : '<b>✅ Svuotamento completato.</b> Il gestionale è pronto per essere consegnato: gli accessi del personale sono rimasti.', errori ? '#b91c1c' : '#15803d');
+  $('conf_pw').value = ''; $('conf_parola').value = '';
+  try { await carica(); } catch (e) { }
+}
+
+if (!abilitato()) { $('negato').classList.remove('hidden'); }
+else {
+  $('corpo').classList.remove('hidden'); AuthCore.proteggi();
+  firebase.auth().onAuthStateChanged(u => { if (u && !u.isAnonymous && !carica._ok) { carica._ok = true; carica().catch(e => alert('Lettura non riuscita: ' + (e.message || e))); } });
+}
+</script>
+<script src="colore_ospiti.js"></script>
+</body>
+</html>
