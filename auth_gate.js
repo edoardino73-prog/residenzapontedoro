@@ -121,7 +121,16 @@
         if (String(op.attivo) === 'false') return { stato: 'sospeso', user, utente: u, operatore: op, motivo: 'Profilo operatore disattivato dalla Direzione.' };
         const oggi = new Date(); const oggiS = `${oggi.getFullYear()}-${String(oggi.getMonth() + 1).padStart(2, '0')}-${String(oggi.getDate()).padStart(2, '0')}`;
         if (op.data_scadenza_incarico && op.data_scadenza_incarico < oggiS) return { stato: 'sospeso', user, utente: u, operatore: op, motivo: "Incarico o contratto scaduto: il profilo non è più autorizzato ad accedere ai dati." };
+        /* Desktop (08/12/2026): gli OSS, la cucina e l'animazione usano solo il tablet. Stessa regola dei profili di ruoli_tablet.js:
+           restano ammessi gestione (Amministrazione, Proprietà, Titolare, Direzione), coordinatori, infermieri e medici. */
+        if (ESCLUSO_DESKTOP(op, u)) return { stato: 'sospeso', user, utente: u, operatore: op, motivo: "Il gestionale da PC è riservato a Direzione, amministrazione, coordinatori, infermieri e medici. Usa il tablet di reparto." };
         return { stato: 'ok', user, utente: u, operatore: op };
+    }
+    function ESCLUSO_DESKTOP(op, u) {
+        const inc = String(op.incarico || op.qualifica || '').toLowerCase();
+        if (u && (u.gestione === true || u.gestione === 'true')) return false;
+        if (GESTIONE_RE.test(inc) || /coordinat|infermier|medic/.test(inc)) return false;
+        return /cucina|cuoc|animat|educat|\boss\b|socio.?sanitari/.test(inc);
     }
 
     function salvaSessione(op, user) {
