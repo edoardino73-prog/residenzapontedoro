@@ -517,3 +517,9 @@ Modifiche:
 - Cruscotto: il registro attività (ultimi 500, il dato più pesante, ~370 KB) arriva per conto suo e non ritarda più la prima schermata.
 - Timbrature (e scheda Presenze dei turni): scaricano solo il periodo scelto (meno 3 giorni di margine), non tutto lo storico; scegliendo date più vecchie si riallarga da solo. Verificato: dal 01/11 la pagina mostra 25 timbrature, come la lettura completa.
 - Resta fuori dal nostro controllo il controllo dell'account fatto da Google all'avvio (0,25–3,5 s secondo il momento).
+
+## 08–09/12/2026
+- Gestionale da PC riservato a Direzione, amministrazione, coordinatori, infermieri e medici (OSS, cucina e animazione esclusi).
+- Dashboard HACCP: registrazioni annullate dal tablet barrate con motivo; registrazioni modificate segnalate.
+- Glicemia: unità di insulina (rapida e a rilascio prolungato), anche senza glicemia; totali nel riepilogo.
+- Lettera di dimissione: ignora le registrazioni di sola insulina.
