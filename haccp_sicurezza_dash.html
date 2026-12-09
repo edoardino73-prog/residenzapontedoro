@@ -597,6 +597,15 @@
                     }
 
                     let tagsHtml = '<div class="items-grid">'; let hasAnomaly = false;
+                    /* 09/12/2026: le registrazioni annullate dal tablet restano visibili barrate e non contano nei totali; le modificate lo segnalano */
+                    const nMod = (data.modifiche || []).length;
+                    const modTxt = nMod ? `<br><span style="color:#b45309; font-size:12px;">✏️ Modificata ${nMod} ${nMod === 1 ? 'volta' : 'volte'}${data.modifiche[nMod - 1].da ? ' (ultima da ' + data.modifiche[nMod - 1].da + ')' : ''}</span>` : '';
+                    if (data.annullata && ['temperature', 'temp', 'aree', 'pulizie'].includes(tipo)) {
+                        const voci = tipo === 'aree' || tipo === 'pulizie' ? (data.pulizie_eseguite || data.aree || []) : Object.entries(data.temperature || data.temp || {}).filter(([, v]) => v !== '').map(([k, v]) => `${k}: ${v}°C`);
+                        const rigaAnn = `<tr style="opacity:.6;"><td><span class="badge" style="background:#e2e8f0; color:#334155;">🗑️ Annullata</span></td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td><strong>${data.operatore || '-'}</strong></td><td><div class="items-grid">${voci.map(v => `<span class="item-tag" style="text-decoration:line-through;">${v}</span>`).join('')}</div></td><td><div style="font-size:12px;">Annullata da ${data.annullata_da || '-'}${data.annullata_il ? ' il ' + new Date(data.annullata_il).toLocaleString('it-IT') : ''}<br>Motivo: ${data.motivo_annullamento || '-'}</div></td><td><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
+                        if (tipo === 'aree') htmlAree += rigaAnn; else if (tipo === 'pulizie') htmlPulizie += rigaAnn; else htmlTemp += rigaAnn;
+                        return;
+                    }
                     
                     if (tipo === 'preparazione' || tipo === 'prep') {
                         tCount++;
@@ -626,14 +635,14 @@
                         else if (hasAnomaly && noteText.length > 3) { badge = `<span class="badge gestito">⚠️ Gestito (Note)</span>`; gCount++; } 
                         else { badge = `<span class="badge critico">❌ Critico</span>`; cCount++; }
                         
-                        htmlTemp += `<tr class="${hasAnomaly && !noteText ? 'row-critical': (hasAnomaly ? 'row-warning' : '')}"><td>${badge}</td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td><strong>${data.operatore || 'Ignoto'}</strong></td><td>${tagsHtml}</td><td><div style="font-size:12px; font-style:italic; max-width:250px;">${noteText || '-'}</div></td><td><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
+                        htmlTemp += `<tr class="${hasAnomaly && !noteText ? 'row-critical': (hasAnomaly ? 'row-warning' : '')}"><td>${badge}</td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td><strong>${data.operatore || 'Ignoto'}</strong></td><td>${tagsHtml}</td><td><div style="font-size:12px; font-style:italic; max-width:250px;">${noteText || '-'}${modTxt}</div></td><td><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
                     }
                     else if (tipo === 'aree' || tipo === 'pulizie') {
                         tCount++;
                         let lista = data.pulizie_eseguite || data.aree || [];
                         lista.forEach(p => tagsHtml += `<span class="item-tag">✓ ${p.replace('S. Area: ', '')}</span>`);
                         tagsHtml += '</div>';
-                        let riga = `<tr><td><span class="badge conforme">✓ Eseguito</span></td><td><strong>${data.data_dichiarata||'-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td><strong>${data.operatore||'-'}</strong></td><td>${tagsHtml}</td><td>${data.note||'-'}</td><td><img src="${data.firma_base64||''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
+                        let riga = `<tr><td><span class="badge conforme">✓ Eseguito</span></td><td><strong>${data.data_dichiarata||'-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td><strong>${data.operatore||'-'}</strong></td><td>${tagsHtml}</td><td>${data.note||'-'}${modTxt}</td><td><img src="${data.firma_base64||''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
                         
                         if (tipo === 'aree') htmlAree += riga; 
                         else htmlPulizie += riga;
