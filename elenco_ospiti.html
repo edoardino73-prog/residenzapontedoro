@@ -164,6 +164,7 @@
         .btn-card { padding: 5px 8px !important; font-size: 11px !important; }
         .btn-lettera, .btn-dimetti, .btn-riammetti, .btn-decesso { flex: 1 1 auto !important; margin-top: 0 !important; }
         .box-referenti a { white-space: nowrap; }
+            .btn-cartella { background: #eef2ff !important; color: #3730a3 !important; border: 1px solid #c7d2fe !important; }
     </style>
 </head>
 <body>
@@ -422,6 +423,7 @@
                 // Infermieri, Medici e Admin vedono il PAI
                 if (isAdminOrMed || isInfermiere) {
                     buttonsHtml += `<a href="fascicolo_bina_pai.html?id=${o.id}" class="btn-card btn-fascicolo" target="_blank">PAI ↗</a>`;
+                    buttonsHtml += `<a href="cartella_clinica.html?id=${o.id}" class="btn-card btn-cartella" target="_blank" title="Scegli cosa stampare e correggi il testo prima della stampa">🖨️ Cartella clinica</a>`;
                 }
 
                 // Solo Medici, Coordinatori e Admin vedono le funzioni avanzate
@@ -459,7 +461,11 @@
             });
         }
 
-        function selezionaInReparto(id) { window.location.href = `index.html?sel_ospite=${id}`; }
+        /* Dentro il gestionale (visore) si apre il diario dell'ospite nel cruscotto, senza caricare un secondo gestionale dentro la pagina */
+        function selezionaInReparto(id) {
+            try { if (window.parent !== window && window.parent.apriDiarioOspite) { window.parent.apriDiarioOspite(id); return; } } catch (e) { }
+            window.location.href = `index.html?sel_ospite=${id}`;
+        }
         function apriLettera(id) { window.open(`lettera_dimissioni.html?id=${id}`, '_blank'); }
 
         /* --- MODALE DIMISSIONI E SOFT DELETE --- */

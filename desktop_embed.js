@@ -18,7 +18,7 @@
     const locale = (href) => {
         try { const u = new URL(href, location.href); if (u.origin !== location.origin || !/\.html$/i.test(u.pathname)) return null; return { file: u.pathname.split('/').pop(), q: u.search + u.hash }; } catch (e) { return null; }
     };
-    const vai = (href) => { const l = locale(href); if (!l) return false; if (l.file === 'index.html') { P.goHome(); return true; } P.openPage(l.file + l.q); return true; };
+    const vai = (href) => { const l = locale(href); if (!l) return false; if (l.file === 'index.html') { const so = new URLSearchParams(l.q.split('#')[0]).get('sel_ospite'); if (so && P.apriDiarioOspite) P.apriDiarioOspite(so); else P.goHome(); return true; } P.openPage(l.file + l.q); return true; };
     document.addEventListener('click', (e) => {
         const a = e.target.closest && e.target.closest('a[href]');
         if (!a || e.defaultPrevented || e.ctrlKey || e.metaKey) return;

@@ -1667,6 +1667,8 @@
         window.apriPagina = (ev, url, titolo) => { if (ev) ev.preventDefault(); window.openPage(url, titolo); return false; };
         window.paginaIndietro = () => { if (pilaPagine.length <= 1) return window.goHome(); parcheggiaPagina(pilaPagine.pop()); aggiornaVisore(); };
         window.goHome = () => { chiudiPagine(); cambiaSezione('dashboard', document.getElementById('nav-dashboard')); };
+        /* dalla Card ospiti («In reparto»): chiude le pagine aperte e mostra il diario dell'ospite */
+        window.apriDiarioOspite = (id) => { chiudiPagine(); ospiteSelezionatoGlobale = String(id); sincronizzaOspiteGlobale(String(id)); cambiaSezione('diario', document.getElementById('nav-diario')); };
         window.frameRicarica = () => { const u = pilaPagine[pilaPagine.length - 1]; if (u) { try { u.el.contentWindow.location.reload(); } catch (e) { u.el.src = u.url; } } };
         window.addEventListener('popstate', () => { if (pilaPagine.length > 1) { parcheggiaPagina(pilaPagine.pop()); aggiornaVisore(); } else if (pilaPagine.length === 1) window.goHome(); });
         /* Ogni link a una pagina del gestionale si apre nel visore (click centrale o Ctrl+click: nuova scheda come prima) */
