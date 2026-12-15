@@ -38,6 +38,16 @@
         .btn-dark { background-color: #34495e; }
         .btn-outline { background-color: transparent; border: 1px solid #3498db; color: #3498db; }
         .btn-sm { padding: 5px 8px; font-size: 12px; }
+        /* 15/12/2026: giorni fissi e blocco */
+        .pv-giro { background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:14px; color:#1e3a8a; }
+        .pv-giro.no { background:#f8fafc; border-color:#e2e8f0; color:#475569; }
+        .pv-chip { display:inline-block; margin:4px 4px 0 0; padding:3px 9px; border-radius:999px; border:1px solid #fca5a5; background:#fef2f2; color:#991b1b; cursor:pointer; font-size:12px; font-weight:600; }
+        .pv-blocco { background:#ecfdf5; border:2px solid #10b981; border-radius:8px; padding:10px 14px; margin:0 0 12px; font-size:14px; color:#065f46; }
+        .pv-blocco.fuori { background:#fffbeb; border-color:#f59e0b; color:#92400e; }
+        .pv-blocco.extra { background:#fff7ed; border-color:#fb923c; color:#9a3412; }
+        .pv-blocco button { margin-top:8px; background:#fff; border:2px solid currentColor; color:inherit; border-radius:6px; padding:6px 12px; font-weight:bold; cursor:pointer; }
+        .pv-bloccato input.pv-vit { background:#f1f5f9 !important; color:#94a3b8; cursor:not-allowed; }
+        .pv-tag-extra { display:inline-block; background:#ffedd5; color:#9a3412; border-radius:999px; padding:1px 7px; font-size:11px; font-weight:bold; margin-left:4px; }
         .form-box { background: #f8f9fa; padding: 20px; border-radius: 5px; margin-bottom: 25px; border-left: 4px solid #2980b9; }
         .form-row { display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap; }
         .form-group { flex: 1; display: flex; flex-direction: column; min-width: 180px; }
@@ -83,9 +93,11 @@
         <!-- FORM REGISTRAZIONE -->
         <div class="form-box no-print">
             <h4 style="margin-top:0; color:#2980b9;">Nuova Rilevazione Parametri</h4>
+            <div id="pvGiro" class="pv-giro"></div>
+            <div id="pvBlocco" class="pv-blocco" style="display:none;"></div>
             <div class="form-row">
                 <div class="form-group"><label>Ospite *</label><select id="par_ospite" onchange="cambiaOspiteParametri()"></select></div>
-                <div class="form-group"><label>Data Registrazione *</label><input type="date" id="par_data"></div>
+                <div class="form-group"><label>Data Registrazione *</label><input type="date" id="par_data" onchange="aggiornaBlocco()"></div>
                 <div class="form-group"><label>Firma Operatore Rilevatore *</label><input type="text" id="par_firma" placeholder="Nome Operatore"></div>
             </div>
             
@@ -93,15 +105,15 @@
                 <div class="form-group" style="min-width: 220px;">
                     <label style="color:#c0392b;">🩸 Press. Art. (PA Max / Min)</label>
                     <div style="display:flex; align-items:center; gap:6px;">
-                        <input type="number" id="par_pa_max" placeholder="Max" min="50" max="260" style="border-color:#fadbd8; text-align:center; font-weight:bold; flex:1;">
+                        <input type="number" id="par_pa_max" class="pv-vit" placeholder="Max" min="50" max="260" style="border-color:#fadbd8; text-align:center; font-weight:bold; flex:1;">
                         <span style="font-size: 18px; font-weight: bold; color: #c0392b;">/</span>
-                        <input type="number" id="par_pa_min" placeholder="Min" min="30" max="150" style="border-color:#fadbd8; text-align:center; font-weight:bold; flex:1;">
+                        <input type="number" id="par_pa_min" class="pv-vit" placeholder="Min" min="30" max="150" style="border-color:#fadbd8; text-align:center; font-weight:bold; flex:1;">
                         <span style="font-size: 11px; color: #7f8c8d; font-weight:bold;">mmHg</span>
                     </div>
                 </div>
-                <div class="form-group"><label style="color:#e74c3c;">❤️ Frequenza Cardiaca (FC)</label><input type="number" id="par_fc" placeholder="BPM"></div>
-                <div class="form-group"><label style="color:#2980b9;">💨 Saturazione (SpO2)</label><input type="number" id="par_spo2" placeholder="%" min="50" max="100"></div>
-                <div class="form-group"><label style="color:#d35400;">🌡️ Temp. Corporea (TC)</label><input type="number" step="0.1" id="par_tc" placeholder="°C"></div>
+                <div class="form-group"><label style="color:#e74c3c;">❤️ Frequenza Cardiaca (FC)</label><input type="number" id="par_fc" class="pv-vit" placeholder="BPM"></div>
+                <div class="form-group"><label style="color:#2980b9;">💨 Saturazione (SpO2)</label><input type="number" id="par_spo2" class="pv-vit" placeholder="%" min="50" max="100"></div>
+                <div class="form-group"><label style="color:#d35400;">🌡️ Temp. Corporea (TC)</label><input type="number" step="0.1" id="par_tc" class="pv-vit" placeholder="°C"></div>
                 <div class="form-group"><label style="color:#f39c12;">💧 Glicemia (HGT)</label><input type="number" id="par_hgt" placeholder="mg/dl"></div>
             </div>
             <button class="btn btn-success" style="margin-top: 15px;" onclick="aggiungiParametri()">➕ Salva Misurazione</button>
@@ -180,6 +192,7 @@
                     db.ospiti = forceArray(d.ospiti);
                     db.parametri = forceArray(d.parametri);
                     popolaSelettoreOspiti();
+                    aggiornaBlocco();
                     renderTabella();
                     renderGrafico();
                 });
@@ -222,9 +235,67 @@
         }
 
         function cambiaOspiteParametri() {
+            pvSbloccato = null; aggiornaBlocco();
             renderTabella();
             renderGrafico();
         }
+
+        /* ===== 15/12/2026: parametri vitali a giorni fissi (lunedì, mercoledì, venerdì) =====
+           - nei giorni previsti: una rilevazione per ospite; dopo la prima, i parametri di quell'ospite per quel giorno si bloccano
+           - in un giorno non previsto, o per una seconda rilevazione: «Sblocca per registrazione extra» (con motivo)
+           - la glicemia NON si blocca mai: si può registrare sempre */
+        const GIORNI_PARAMETRI = [1, 3, 5];
+        const NOMI_GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+        let pvSbloccato = null; // { chiave: ospite|data, motivo }
+        const isoLoc = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const giornoDi = iso => { const [a, m, g] = iso.split('-').map(Number); return new Date(a, m - 1, g).getDay(); };
+        const haVitali = p => ['fc', 'spo2', 'tc'].some(k => p[k] && p[k] !== '-') || (p.pa && p.pa !== '-' && p.pa !== '/');
+        function prossimoGiorno(iso) { const [a, m, g] = iso.split('-').map(Number); const d = new Date(a, m - 1, g); for (let i = 1; i <= 7; i++) { d.setDate(d.getDate() + 1); if (GIORNI_PARAMETRI.includes(d.getDay())) return d; } return null; }
+        function aggiornaBlocco() {
+            const id = document.getElementById('par_ospite').value, data = document.getElementById('par_data').value || isoLoc(new Date());
+            const previsto = GIORNI_PARAMETRI.includes(giornoDi(data));
+            // riquadro del giro: chi manca nel giorno scelto
+            const giro = document.getElementById('pvGiro');
+            const attivi = db.ospiti.filter(o => !o.fine_servizio);
+            if (previsto) {
+                const fatti = new Set(db.parametri.filter(p => p.data === data && haVitali(p)).map(p => String(p.ospite_id)));
+                const mancano = attivi.filter(o => !fatti.has(String(o.id)));
+                giro.className = 'pv-giro';
+                giro.innerHTML = `📅 <b>${NOMI_GIORNI[giornoDi(data)]} ${formattaData(data)}: giorno dei parametri vitali</b> (lunedì, mercoledì, venerdì) · registrati <b>${attivi.length - mancano.length} di ${attivi.length}</b> ospiti`
+                    + (mancano.length ? '<br>Mancano: ' + mancano.map(o => `<span class="pv-chip" onclick="sceltaOspitePv('${o.id}')">${o.nome}</span>`).join('') : ' · ✅ tutti fatti');
+            } else {
+                const pr = prossimoGiorno(data);
+                giro.className = 'pv-giro no';
+                giro.innerHTML = `📅 ${NOMI_GIORNI[giornoDi(data)]} ${formattaData(data)} non è un giorno previsto per i parametri vitali (lunedì, mercoledì, venerdì)${pr ? ` · prossimo: <b>${NOMI_GIORNI[pr.getDay()]} ${pr.toLocaleDateString('it-IT')}</b>` : ''}. La glicemia si registra sempre.`;
+            }
+            // blocco dell'ospite scelto
+            const box = document.getElementById('pvBlocco'), form = box.closest('.form-box');
+            const chiave = id + '|' + data;
+            const gia = id ? db.parametri.filter(p => String(p.ospite_id) === String(id) && p.data === data && haVitali(p)) : [];
+            let bloccato = false;
+            if (!id) { box.style.display = 'none'; }
+            else if (pvSbloccato && pvSbloccato.chiave === chiave) {
+                box.className = 'pv-blocco extra'; box.style.display = '';
+                box.innerHTML = `✏️ <b>Registrazione extra</b> sbloccata (motivo: ${pvSbloccato.motivo.replace(/</g, '&lt;')}). Compila e salva.<br><button type="button" onclick="pvSbloccato=null; aggiornaBlocco()">✖ Annulla</button>`;
+            } else if (gia.length) {
+                const u = gia.sort((a, b) => String(b.ora || '').localeCompare(String(a.ora || '')))[0];
+                bloccato = true; box.className = 'pv-blocco'; box.style.display = '';
+                box.innerHTML = `🔒 <b>Parametri del ${formattaData(data)} già registrati</b> alle ${u.ora || '-'} da ${u.firma || '-'}: PA ${u.pa} · FC ${u.fc} · SpO2 ${u.spo2} · TC ${u.tc}${gia.length > 1 ? ` (${gia.length} rilevazioni)` : ''}.<br>La glicemia si può registrare lo stesso.<br><button type="button" onclick="sbloccaExtra()">🔓 Sblocca per registrazione extra</button>`;
+            } else if (!previsto) {
+                bloccato = true; box.className = 'pv-blocco fuori'; box.style.display = '';
+                box.innerHTML = `📅 ${data === isoLoc(new Date()) ? 'Oggi' : 'Il ' + formattaData(data)} non è un giorno previsto per i parametri vitali. La glicemia si può registrare lo stesso.<br><button type="button" onclick="sbloccaExtra()">🔓 Sblocca per registrazione extra</button>`;
+            } else box.style.display = 'none';
+            form.classList.toggle('pv-bloccato', bloccato);
+            document.querySelectorAll('input.pv-vit').forEach(i => { i.disabled = bloccato; if (bloccato) i.value = ''; });
+        }
+        function sbloccaExtra() {
+            const id = document.getElementById('par_ospite').value, data = document.getElementById('par_data').value;
+            const motivo = (prompt('Motivo della registrazione extra (obbligatorio):\nes. «controllo per febbre», «richiesta del medico», «dopo caduta»') || '').trim();
+            if (motivo.length < 4) { if (motivo) alert('Scrivi un motivo un po\' più preciso.'); return; }
+            pvSbloccato = { chiave: id + '|' + data, motivo };
+            aggiornaBlocco();
+        }
+        function sceltaOspitePv(id) { const s = document.getElementById('par_ospite'); s.value = id; cambiaOspiteParametri(); s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 
         function impostaVisualizzazioneGrafico(tipo) {
             tipoGraficoAttivo = tipo;
@@ -269,6 +340,12 @@
             if (!ospiteId || !dataP || !firma) return alert("Compila Ospite, Data e Firma Rilevatore!");
             let paFormattata = (paMax || paMin) ? `${paMax}/${paMin}` : "-";
             if (paFormattata === "-" && !fc && !spo2 && !tc && !hgt) return alert("Inserisci almeno un parametro!");
+            const vitali = paFormattata !== "-" || fc || spo2 || tc;
+            const extra = pvSbloccato && pvSbloccato.chiave === ospiteId + '|' + dataP ? pvSbloccato : null;
+            if (vitali && !extra) {
+                const gia = db.parametri.some(p => String(p.ospite_id) === String(ospiteId) && p.data === dataP && haVitali(p));
+                if (gia || !GIORNI_PARAMETRI.includes(giornoDi(dataP))) { aggiornaBlocco(); return alert("🔒 Parametri bloccati per questo ospite e questo giorno: usa «Sblocca per registrazione extra»."); }
+            }
 
             const record = {
                 id: Date.now(),
@@ -282,9 +359,11 @@
                 tc: tc || '-',
                 hgt: hgt || '-'
             };
+            if (vitali && extra) { record.extra = true; record.motivo_extra = extra.motivo; }
 
             fbDb.ref('gestionale_db/parametri/' + record.id).set(record).then(() => {
-                scriviAudit("INSERIMENTO", ospiteId, `Rilevazione parametri del ${dataP} registrata (firma: ${firma})`);
+                scriviAudit("INSERIMENTO", ospiteId, `Rilevazione parametri del ${dataP} registrata (firma: ${firma})` + (record.extra ? ` · EXTRA, motivo: ${record.motivo_extra}` : (!vitali ? ' · solo glicemia' : '')));
+                pvSbloccato = null;
                 alert("✅ Parametri registrati!");
                 document.getElementById('par_pa_max').value = '';
                 document.getElementById('par_pa_min').value = '';
@@ -292,6 +371,7 @@
                 document.getElementById('par_spo2').value = '';
                 document.getElementById('par_tc').value = '';
                 document.getElementById('par_hgt').value = '';
+                aggiornaBlocco();
             });
         }
 
@@ -335,7 +415,7 @@
                     <td style="color:#2980b9;">${p.spo2}</td>
                     <td style="color:#d35400;">${p.tc}</td>
                     <td style="color:#f39c12;">${p.hgt}</td>
-                    <td><small>${p.firma}</small></td>
+                    <td><small>${p.firma}</small>${p.extra ? `<span class="pv-tag-extra" title="${String(p.motivo_extra || '').replace(/"/g, '&quot;')}">extra</span>` : ''}</td>
                     <td class="no-print"><button class="btn btn-danger btn-sm" onclick="eliminaParametri(${p.id})">🗑️</button></td>
                 </tr>`);
             });
