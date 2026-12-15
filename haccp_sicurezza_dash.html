@@ -142,7 +142,7 @@
     <div id="tab-temp" class="tab-content">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
             <h2 style="color: var(--primary); margin: 0;">🌡️ Registro Temperature Frigoriferi e Celle</h2>
-            <button class="btn-print" style="background-color: var(--primary);" onclick="generatePDF('table-temp', 'REGISTRO TEMPERATURE FRIGORIFERI E CELLE')">🖨️ Stampa PDF</button>
+            <div style="display:flex; gap:8px; align-items:center;"><button class="btn-print hs-btn" style="background-color: #fff; color: var(--primary); border: 2px solid var(--primary);" onclick="HS.apri('temperature')">➕ Registrazione saltata</button><button class="btn-print" style="background-color: var(--primary);" onclick="generatePDF('table-temp', 'REGISTRO TEMPERATURE FRIGORIFERI E CELLE')">🖨️ Stampa PDF</button></div>
         </div>
         <div class="table-wrapper">
             <table id="pdf-table-temp">
@@ -170,7 +170,7 @@
     <div id="tab-aree" class="tab-content">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
             <h2 style="color: var(--blue); margin: 0;">✨ Registro Sanificazione Aree</h2>
-            <button class="btn-print" style="background-color: var(--blue);" onclick="generatePDF('table-aree', 'REGISTRO SANIFICAZIONE AREE')">🖨️ Stampa PDF</button>
+            <div style="display:flex; gap:8px; align-items:center;"><button class="btn-print hs-btn" style="background-color: #fff; color: var(--blue); border: 2px solid var(--blue);" onclick="HS.apri('aree')">➕ Registrazione saltata</button><button class="btn-print" style="background-color: var(--blue);" onclick="generatePDF('table-aree', 'REGISTRO SANIFICAZIONE AREE')">🖨️ Stampa PDF</button></div>
         </div>
         <div class="table-wrapper">
             <table id="pdf-table-aree">
@@ -184,7 +184,7 @@
     <div id="tab-pulizie" class="tab-content">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
             <h2 style="color: var(--purple); margin: 0;">🧹 Registro Pulizie Giornaliere (Mod. 05)</h2>
-            <button class="btn-print" style="background-color: var(--purple);" onclick="generatePDF('table-pulizie', 'REGISTRO PULIZIE GIORNALIERE (MOD. 05)')">🖨️ Stampa PDF</button>
+            <div style="display:flex; gap:8px; align-items:center;"><button class="btn-print hs-btn" style="background-color: #fff; color: var(--purple); border: 2px solid var(--purple);" onclick="HS.apri('pulizie')">➕ Registrazione saltata</button><button class="btn-print" style="background-color: var(--purple);" onclick="generatePDF('table-pulizie', 'REGISTRO PULIZIE GIORNALIERE (MOD. 05)')">🖨️ Stampa PDF</button></div>
         </div>
         <div class="table-wrapper">
             <table id="pdf-table-pulizie">
@@ -535,6 +535,14 @@
             return "Formato sconosciuto";
         }
         
+        const oraDa = ts => { try { const d = ts && ts.toDate ? ts.toDate() : (ts ? new Date(ts) : null); return d ? d.toTimeString().slice(0, 5) : '00:00'; } catch (e) { return '00:00'; } };
+        /* Ora della registrazione. Per una registrazione saltata inserita dal desktop si mostra, nello stesso formato
+           delle altre, giorno e ora della rilevazione dichiarati. Chi l'ha inserita e quando resta salvato nella
+           registrazione stessa e nel registro attività. */
+        const quando = d => {
+            if (d && d.inserita_successivamente && d.ora_dichiarata && d.data_dichiarata) return `${d.data_dichiarata.split('-').reverse().join('/')}, ${d.ora_dichiarata}`;
+            return formatTimeSafe(d && (d.timestamp_server || d.timestamp));
+        };
         window.zoomImage = (base64) => { 
             document.getElementById('expandedImg').src = base64; 
             document.getElementById('imageModal').style.display = 'flex'; 
@@ -582,7 +590,11 @@
             let htmlTemp = '', htmlAree = '', htmlPulizie = '', htmlPrep = '';
             let tCount = 0, gCount = 0, cCount = 0;
 
-            snapshot.forEach((docSnap) => {
+            /* 15/12/2026: in ordine di giorno (dichiarato), così una registrazione saltata inserita dopo finisce al suo posto */
+            const docsOrd = []; snapshot.forEach(x => docsOrd.push(x));
+            const chiaveOrd = d => { const x = d.data() || {}; return (x.data_dichiarata || '') + ' ' + (x.ora_dichiarata || oraDa(x.timestamp_server || x.timestamp)); };
+            docsOrd.sort((a, b) => chiaveOrd(b).localeCompare(chiaveOrd(a)));
+            docsOrd.forEach((docSnap) => {
                 try {
                     const data = docSnap.data();
                     let tipo = data.tipo_registro || data.tipo;
@@ -602,7 +614,7 @@
                     const modTxt = nMod ? `<br><span style="color:#b45309; font-size:12px;">✏️ Modificata ${nMod} ${nMod === 1 ? 'volta' : 'volte'}${data.modifiche[nMod - 1].da ? ' (ultima da ' + data.modifiche[nMod - 1].da + ')' : ''}</span>` : '';
                     if (data.annullata && ['temperature', 'temp', 'aree', 'pulizie'].includes(tipo)) {
                         const voci = tipo === 'aree' || tipo === 'pulizie' ? (data.pulizie_eseguite || data.aree || []) : Object.entries(data.temperature || data.temp || {}).filter(([, v]) => v !== '').map(([k, v]) => `${k}: ${v}°C`);
-                        const rigaAnn = `<tr style="opacity:.6;"><td><span class="badge" style="background:#e2e8f0; color:#334155;">🗑️ Annullata</span></td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td><strong>${data.operatore || '-'}</strong></td><td><div class="items-grid">${voci.map(v => `<span class="item-tag" style="text-decoration:line-through;">${v}</span>`).join('')}</div></td><td><div style="font-size:12px;">Annullata da ${data.annullata_da || '-'}${data.annullata_il ? ' il ' + new Date(data.annullata_il).toLocaleString('it-IT') : ''}<br>Motivo: ${data.motivo_annullamento || '-'}</div></td><td><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
+                        const rigaAnn = `<tr style="opacity:.6;"><td><span class="badge" style="background:#e2e8f0; color:#334155;">🗑️ Annullata</span></td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${quando(data)}</span></td><td><strong>${data.operatore || '-'}</strong></td><td><div class="items-grid">${voci.map(v => `<span class="item-tag" style="text-decoration:line-through;">${v}</span>`).join('')}</div></td><td><div style="font-size:12px;">Annullata da ${data.annullata_da || '-'}${data.annullata_il ? ' il ' + new Date(data.annullata_il).toLocaleString('it-IT') : ''}<br>Motivo: ${data.motivo_annullamento || '-'}</div></td><td><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
                         if (tipo === 'aree') htmlAree += rigaAnn; else if (tipo === 'pulizie') htmlPulizie += rigaAnn; else htmlTemp += rigaAnn;
                         return;
                     }
@@ -616,7 +628,7 @@
                         if(data.temperatura && (parseFloat(data.temperatura) < SOGLIA_COTTURA_C && proc.includes('Cottura'))) { hasAnomaly = true; cCount++; }
                         
                         let badgePrep = hasAnomaly ? `<span class="badge critico">❌ Temp. Inadeguata</span>` : `<span class="badge conforme">✓ Conforme</span>`;
-                        htmlPrep += `<tr><td><strong>${proc}</strong></td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td>${tagsHtml}</div></td><td><strong style="font-size:16px;">${tempRilevata}</strong></td><td>${badgePrep}<br><span style="font-size:11px;">${data.note || ''}</span></td><td><strong>${data.operatore || 'Operatore'}</strong><br><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
+                        htmlPrep += `<tr><td><strong>${proc}</strong></td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${quando(data)}</span></td><td>${tagsHtml}</div></td><td><strong style="font-size:16px;">${tempRilevata}</strong></td><td>${badgePrep}<br><span style="font-size:11px;">${data.note || ''}</span></td><td><strong>${data.operatore || 'Operatore'}</strong><br><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
                     }
                     else if (tipo === 'temperature' || tipo === 'temp') {
                         tCount++;
@@ -635,14 +647,14 @@
                         else if (hasAnomaly && noteText.length > 3) { badge = `<span class="badge gestito">⚠️ Gestito (Note)</span>`; gCount++; } 
                         else { badge = `<span class="badge critico">❌ Critico</span>`; cCount++; }
                         
-                        htmlTemp += `<tr class="${hasAnomaly && !noteText ? 'row-critical': (hasAnomaly ? 'row-warning' : '')}"><td>${badge}</td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td><strong>${data.operatore || 'Ignoto'}</strong></td><td>${tagsHtml}</td><td><div style="font-size:12px; font-style:italic; max-width:250px;">${noteText || '-'}${modTxt}</div></td><td><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
+                        htmlTemp += `<tr class="${hasAnomaly && !noteText ? 'row-critical': (hasAnomaly ? 'row-warning' : '')}"><td>${badge}</td><td><strong>${data.data_dichiarata || '-'}</strong><br><span class="server-time">${quando(data)}</span></td><td><strong>${data.operatore || 'Ignoto'}</strong></td><td>${tagsHtml}</td><td><div style="font-size:12px; font-style:italic; max-width:250px;">${noteText || '-'}${modTxt}</div></td><td><img src="${data.firma_base64 || ''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
                     }
                     else if (tipo === 'aree' || tipo === 'pulizie') {
                         tCount++;
                         let lista = data.pulizie_eseguite || data.aree || [];
                         lista.forEach(p => tagsHtml += `<span class="item-tag">✓ ${p.replace('S. Area: ', '')}</span>`);
                         tagsHtml += '</div>';
-                        let riga = `<tr><td><span class="badge conforme">✓ Eseguito</span></td><td><strong>${data.data_dichiarata||'-'}</strong><br><span class="server-time">${formatTimeSafe(data.timestamp_server || data.timestamp)}</span></td><td><strong>${data.operatore||'-'}</strong></td><td>${tagsHtml}</td><td>${data.note||'-'}${modTxt}</td><td><img src="${data.firma_base64||''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
+                        let riga = `<tr><td><span class="badge conforme">✓ Eseguito</span></td><td><strong>${data.data_dichiarata||'-'}</strong><br><span class="server-time">${quando(data)}</span></td><td><strong>${data.operatore||'-'}</strong></td><td>${tagsHtml}</td><td>${data.note||'-'}${modTxt}</td><td><img src="${data.firma_base64||''}" class="firma-img" onerror="this.style.display='none'"></td></tr>`;
                         
                         if (tipo === 'aree') htmlAree += riga; 
                         else htmlPulizie += riga;
@@ -826,6 +838,167 @@
             });
         }
         }
+    </script>
+
+    <!-- 15/12/2026: inserimento di una registrazione saltata (solo da desktop; tablet e telefoni registrano solo il giorno stesso) -->
+    <div id="hsModal" style="display:none; position:fixed; inset:0; z-index:9000; background:rgba(15,23,42,.55); align-items:flex-start; justify-content:center; overflow:auto; padding:30px 12px;">
+        <div style="background:#fff; border-radius:14px; width:100%; max-width:640px; box-shadow:0 20px 50px rgba(0,0,0,.3); overflow:hidden;">
+            <div id="hsTesta" style="padding:16px 20px; color:#fff; display:flex; justify-content:space-between; align-items:center;">
+                <b id="hsTitolo" style="font-size:18px;">Registrazione saltata</b>
+                <button type="button" onclick="HS.chiudi()" style="background:rgba(255,255,255,.2); border:0; color:#fff; font-size:18px; width:34px; height:34px; border-radius:8px; cursor:pointer;">✕</button>
+            </div>
+            <div style="padding:18px 20px;">
+                <div id="hsMancanti" style="margin-bottom:14px; font-size:13px; color:#475569;"></div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <div class="input-group" style="flex:1; min-width:160px;"><label>Giorno *</label><input type="date" id="hsData"></div>
+                    <div class="input-group" style="flex:1; min-width:120px;"><label>Ora della rilevazione *</label><input type="time" id="hsOra"></div>
+                </div>
+                <div id="hsStato" style="display:none; margin:-4px 0 12px; padding:10px 12px; border-radius:8px; font-size:13px;"></div>
+                <div id="hsVoci"></div>
+                <div class="input-group" id="hsNoteBox"><label id="hsNoteLabel">Note</label><input type="text" id="hsNote"></div>
+                <div style="display:flex; gap:12px; flex-wrap:wrap;">
+                    <div class="input-group" style="flex:1; min-width:200px;"><label>Eseguita da *</label><input type="text" id="hsOperatore" placeholder="Nome e cognome"></div>
+                    <div class="input-group" style="flex:1; min-width:200px;"><label>Da dove viene il dato *</label>
+                        <select id="hsOrigine"><option value="">— scegli —</option><option>Modulo cartaceo compilato quel giorno</option><option>Riferita dall'operatore che l'ha eseguita</option><option>Termometro con memoria / registratore</option><option>Altro (scrivi nelle note)</option></select></div>
+                </div>
+                <div class="input-group"><label>Firma di chi inserisce *</label>
+                    <canvas id="hsFirma" width="580" height="140" style="width:100%; height:140px; border:2px dashed #cbd5e1; border-radius:8px; background:#f8fafc; touch-action:none; cursor:crosshair;"></canvas>
+                    <button type="button" onclick="HS.pulisciFirma()" style="margin-top:6px; background:none; border:0; color:#64748b; cursor:pointer; font-size:13px;">↺ Cancella firma</button>
+                </div>
+                <div style="font-size:12px; color:#64748b; margin:4px 0 14px;">Comparirà nel registro al suo giorno e alla sua ora, uguale alle altre. Chi l'ha inserita e quando resta nel registro attività del gestionale.</div>
+                <button type="button" id="hsSalva" class="btn-print" style="width:100%; padding:14px; font-size:16px;" onclick="HS.salva()">✍️ Firma e salva nel registro</button>
+            </div>
+        </div>
+    </div>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script>
+    const HS = (() => {
+        const TIPI = {
+            temperature: { nome: 'Temperature frigoriferi e celle', colore: 'var(--primary)', lista: 'frigoriferi' },
+            aree: { nome: 'Sanificazione aree', colore: 'var(--blue)', lista: 'aree' },
+            pulizie: { nome: 'Pulizie giornaliere (Mod. 05)', colore: 'var(--purple)', lista: 'pulizie' }
+        };
+        const $ = id => document.getElementById(id);
+        const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const it = s => s.split('-').reverse().join('/');
+        const ieri = () => { const d = new Date(); d.setDate(d.getDate() - 1); return fmt(d); };
+        const opLoggato = () => { try { const o = JSON.parse(localStorage.getItem('ponte_doro_logged_op') || 'null'); return o ? { id: String(o.id || ''), nome: [o.nome, o.cognome].filter(Boolean).join(' ') } : null; } catch (e) { return null; } };
+        let tipo = null, liste = {}, firmata = false, esistente = null;
+
+        /* firma */
+        let disegno = false, ctx = null;
+        function preparaFirma() {
+            const c = $('hsFirma'); ctx = c.getContext('2d'); ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.strokeStyle = '#0f172a';
+            const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+            c.onpointerdown = e => { disegno = true; c.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); };
+            c.onpointermove = e => { if (!disegno) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); firmata = true; };
+            c.onpointerup = c.onpointercancel = () => { disegno = false; };
+        }
+        function pulisciFirma() { const c = $('hsFirma'); c.getContext('2d').clearRect(0, 0, c.width, c.height); firmata = false; }
+
+        async function voci() {
+            const T = TIPI[tipo]; const el = liste[T.lista] || [];
+            if (tipo === 'temperature') {
+                $('hsVoci').innerHTML = '<label style="display:block; font-size:13px; font-weight:bold; margin-bottom:6px;">Temperature lette (°C) *</label>' +
+                    (el.length ? '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; margin-bottom:14px;">' + el.map((f, i) =>
+                        `<div class="input-group" style="margin:0;"><label style="font-weight:600;">${esc(f)}</label><input type="number" step="0.1" inputmode="decimal" class="hs-t" data-nome="${esc(f)}"></div>`).join('') + '</div>'
+                        : '<p style="color:#b91c1c;">Nessun frigorifero configurato (Cruscotto → Configurazione voci).</p>');
+                $('hsNoteLabel').textContent = 'Azione correttiva (obbligatoria se una temperatura è fuori limite)';
+            } else {
+                $('hsVoci').innerHTML = '<label style="display:block; font-size:13px; font-weight:bold; margin-bottom:6px;">Operazioni eseguite *</label>' +
+                    '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:6px 12px; margin-bottom:14px;">' + el.map(v =>
+                        `<label style="display:flex; gap:8px; align-items:center; font-size:14px; padding:6px 8px; border:1px solid #e2e8f0; border-radius:8px; cursor:pointer;"><input type="checkbox" class="hs-c" value="${esc(v)}" style="width:18px; height:18px;">${esc(v)}</label>`).join('') + '</div>';
+                $('hsNoteLabel').textContent = 'Note / anomalie';
+            }
+        }
+        /* giorni degli ultimi 30 senza registrazione valida di questo tipo */
+        async function mancanti() {
+            const db = firebase.firestore(); const da = new Date(); da.setDate(da.getDate() - 30);
+            const s = await db.collection('haccp_registri').where('data_dichiarata', '>=', fmt(da)).get();
+            const fatti = new Set(); s.forEach(x => { const d = x.data(); if ((d.tipo_registro || d.tipo) === tipo && !d.annullata) fatti.add(d.data_dichiarata); });
+            const out = []; for (let i = 30; i >= 1; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = fmt(d); if (!fatti.has(k)) out.push(k); }
+            $('hsMancanti').innerHTML = out.length
+                ? `<b>Giorni senza registrazione (ultimi 30):</b><br>` + out.map(k => `<button type="button" onclick="HS.scegli('${k}')" style="margin:4px 4px 0 0; padding:4px 9px; border-radius:999px; border:1px solid #fca5a5; background:#fef2f2; color:#991b1b; cursor:pointer; font-size:12px;">${it(k)}</button>`).join('')
+                : '✅ Negli ultimi 30 giorni non manca nessuna registrazione.';
+        }
+        async function controllaGiorno() {
+            const data = $('hsData').value, st = $('hsStato'); esistente = null; st.style.display = 'none';
+            if (!data) return;
+            if (data >= fmt(new Date())) { st.style.display = 'block'; st.style.background = '#fef3c7'; st.style.color = '#92400e'; st.textContent = 'Si possono inserire solo giorni passati: la registrazione di oggi si fa dal tablet o dal telefono.'; esistente = 'oggi'; return; }
+            const s = await firebase.firestore().collection('haccp_registri').where('data_dichiarata', '==', data).get();
+            s.forEach(x => { const d = x.data(); if ((d.tipo_registro || d.tipo) === tipo && !d.annullata) esistente = d; });
+            if (esistente) { st.style.display = 'block'; st.style.background = '#fee2e2'; st.style.color = '#991b1b'; st.textContent = `🔒 Il ${it(data)} è già registrato (da ${esistente.operatore || '—'}): non si può inserire una seconda registrazione.`; }
+        }
+        async function apri(t) {
+            tipo = t; const T = TIPI[t];
+            $('hsTitolo').textContent = '➕ ' + T.nome + ' · registrazione saltata'; $('hsTesta').style.background = T.colore; $('hsSalva').style.background = T.colore;
+            ['hsData', 'hsOra', 'hsNote', 'hsOrigine'].forEach(id => $(id).value = ''); $('hsData').max = ieri(); $('hsStato').style.display = 'none';
+            const op = opLoggato(); $('hsOperatore').value = op ? op.nome : '';
+            $('hsMancanti').textContent = 'Controllo dei giorni mancanti…'; $('hsVoci').innerHTML = '';
+            $('hsModal').style.display = 'flex'; if (!ctx) preparaFirma(); pulisciFirma();
+            try { const c = await firebase.firestore().collection('configurazioni').doc('liste').get(); liste = c.exists ? c.data() : {}; } catch (e) { liste = {}; }
+            voci(); mancanti().catch(e => { $('hsMancanti').textContent = ''; console.warn(e); });
+        }
+        function scegli(k) { $('hsData').value = k; controllaGiorno(); }
+        function chiudi() { $('hsModal').style.display = 'none'; }
+        async function salva() {
+            const btn = $('hsSalva'); if (btn.disabled) return;
+            const data = $('hsData').value, ora = $('hsOra').value, operatore = $('hsOperatore').value.trim(), origine = $('hsOrigine').value, note = $('hsNote').value.trim();
+            if (!data) return alert('Scegli il giorno.');
+            if (data >= fmt(new Date())) return alert('Si possono inserire solo giorni passati.');
+            if (!ora) return alert("Indica l'ora della rilevazione.");
+            if (operatore.length < 3) return alert('Indica chi ha eseguito la rilevazione.');
+            if (!origine) return alert('Indica da dove viene il dato (ad esempio il modulo cartaceo).');
+            if (origine.startsWith('Altro') && note.length < 4) return alert('Scrivi nelle note da dove viene il dato.');
+            const T = TIPI[tipo];
+            const doc = { tipo_registro: tipo, data_dichiarata: data, ora_dichiarata: ora, operatore, note };
+            if (tipo === 'temperature') {
+                const temperature = {}; let fuori = false;
+                document.querySelectorAll('.hs-t').forEach(i => { if (i.value !== '') { temperature[i.dataset.nome] = i.value; const n = i.dataset.nome.toLowerCase(); const lim = /cong|freezer|surgel/.test(n) ? -18 : 4; if (parseFloat(i.value) > lim) fuori = true; } });
+                if (!Object.keys(temperature).length) return alert('Scrivi almeno una temperatura.');
+                if (fuori && note.length < 4) return alert('Una temperatura è fuori limite: scrivi l\'azione correttiva.');
+                doc.temperature = temperature;
+            } else {
+                const v = Array.from(document.querySelectorAll('.hs-c:checked')).map(c => c.value);
+                if (!v.length) return alert('Spunta almeno una voce.');
+                if (tipo === 'aree') doc.aree = v; else doc.pulizie_eseguite = v;
+            }
+            if (!firmata) return alert('Manca la firma.');
+            const op = opLoggato();
+            Object.assign(doc, {
+                firma_base64: $('hsFirma').toDataURL('image/png'),
+                timestamp_server: firebase.firestore.FieldValue.serverTimestamp(),
+                inserita_successivamente: true, inserita_il: new Date().toISOString(),
+                inserita_da: op ? op.nome : (operatore || ''), inserita_da_id: op ? op.id : '', origine_dato: origine
+            });
+            btn.disabled = true; btn.textContent = '⏳ Salvataggio…';
+            try {
+                const db = firebase.firestore();
+                // un solo registro valido per giorno e tipo, anche da desktop
+                const s = await db.collection('haccp_registri').where('data_dichiarata', '==', data).get({ source: 'server' });
+                let gia = null; s.forEach(x => { const d = x.data(); if ((d.tipo_registro || d.tipo) === tipo && !d.annullata) gia = d; });
+                if (gia) throw new Error(`il ${it(data)} è già registrato da ${gia.operatore || '—'}.`);
+                const bloccoRef = db.collection('haccp_blocchi').doc(tipo + '_' + data), nuovoRef = db.collection('haccp_registri').doc();
+                await db.runTransaction(async tx => {
+                    const b = await tx.get(bloccoRef);
+                    if (b.exists && b.data().attivo) throw new Error(`il ${it(data)} è già registrato.`);
+                    tx.set(nuovoRef, doc);
+                    tx.set(bloccoRef, { attivo: true, tipo, data, registro_id: nuovoRef.id, operatore, quando: firebase.firestore.FieldValue.serverTimestamp(), da_desktop: true });
+                });
+                try {
+                    const id = Date.now();
+                    await firebase.database().ref('gestionale_db/audit_logs/' + id).set({ id, timestamp: new Date().toISOString(), operatore_id: op ? op.id : '', operatore_nome: op ? op.nome : operatore, tipo_operazione: 'INSERIMENTO', modulo: 'HACCP',
+                        dettaglio: `Registrazione saltata inserita da desktop: ${T.nome} del ${it(data)} ore ${ora}, eseguita da ${operatore} (fonte: ${origine})` });
+                } catch (e) { console.warn('Registro attività:', e); }
+                alert(`✅ Registrazione del ${it(data)} salvata nel registro.`);
+                chiudi();
+            } catch (e) { alert('❌ Non salvata: ' + (e.message || e)); }
+            finally { btn.disabled = false; btn.textContent = '✍️ Firma e salva nel registro'; }
+        }
+        document.addEventListener('change', e => { if (e.target && e.target.id === 'hsData') controllaGiorno(); });
+        return { apri, chiudi, salva, scegli, pulisciFirma };
+    })();
     </script>
 </body>
 </html>
