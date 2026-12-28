@@ -144,7 +144,7 @@
 
     <!-- SOLLECITI -->
     <div class="panel" id="panel-solleciti">
-        <div class="scroll"><table id="tab-solleciti"></table></div>
+        <div class="scroll"><table id="tbl-solleciti"></table></div>
         <p class="note">Il sollecito è una lettera cortese da stampare e consegnare o inviare; ogni stampa viene registrata. Non sostituisce una diffida o un'azione legale.</p>
     </div>
 
@@ -699,7 +699,7 @@
     }
     function renderSolleciti() {
         const l = dovuti();
-        document.getElementById('tab-solleciti').innerHTML = '<thead><tr><th>Ospite</th><th>Pagatore</th><th class="n">Saldo scaduto</th><th>Scaduto dal</th><th>Giorni di ritardo</th><th>Solleciti inviati</th><th class="no-print">Azioni</th></tr></thead><tbody>'
+        document.getElementById('tbl-solleciti').innerHTML = '<thead><tr><th>Ospite</th><th>Pagatore</th><th class="n">Saldo scaduto</th><th>Scaduto dal</th><th>Giorni di ritardo</th><th>Solleciti inviati</th><th class="no-print">Azioni</th></tr></thead><tbody>'
             + (l.length ? l.map(d => { const gg = Math.floor((new Date(isoOggi()) - new Date(d.primaScad)) / 86400000); const p = pagatoreDi(d.o.id);
                 return `<tr><td><b>${esc(d.o.nome)}</b></td><td>${esc(p ? p.nome : '-')}${p && p.contatto ? '<br><small>' + esc(p.contatto) + '</small>' : ''}</td><td class="n"><b style="color:#991b1b;">${euro(d.saldo)}</b></td><td>${fData(d.primaScad)}</td><td>${gg} gg</td><td>${d.solls.length ? d.solls.length + ' (ultimo ' + fData(d.solls[0].data) + ')' : 'nessuno'}</td><td class="no-print"><button class="btn btn-primary btn-sm" onclick="stampaSollecito('${esc(d.o.id)}')">🖨️ Stampa sollecito</button></td></tr>`; }).join('')
                 : '<tr><td colspan="7" style="text-align:center; padding:18px; color:#047857;">✅ Nessuna posizione scaduta.</td></tr>') + '</tbody>';
